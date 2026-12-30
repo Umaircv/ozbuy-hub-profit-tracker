@@ -1,5 +1,5 @@
-import { ArrowRight, AtSign, ChevronDown, MapPin, MessageCircle, Phone } from "lucide-react";
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowRight, AtSign, Check, ChevronDown, MapPin, MessageCircle, Pause, Phone, Play } from "lucide-react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { FAQ, INSTAGRAM, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
 import brisbane from "./brisbane.webp";
 import car from "./car.webp";
@@ -31,6 +31,43 @@ const tel = `tel:${PHONE.replace(/ /g, "")}`;
 const gbp = (n: number) => `${n < 0 ? "-" : ""}£${Math.abs(n).toFixed(2)}`;
 const Tile = ({ id }: { id: ServiceId }) => <i className={`tile ${id}`} aria-hidden><svg viewBox={LOGOS[id].box}>{LOGOS[id].paths.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}</svg></i>;
 const Brand = () => <span className="pf-brand"><img src="/store.svg" alt="" width={34} height={34} />Seller Services</span>;
+
+/** Arch colours behind the founder: light at the top, so dark hair stays clear. */
+const ARCH = { ebay: ["#6aa8ff", "#1b4fb4"], amazon: ["#ffbd5c", "#a85a08"], tiktok: ["#ff8fa9", "#a01c45"], walmart: ["#ffd45c", "#0053e2"], etsy: ["#ffa477", "#b03c0a"], shopify: ["#b4da7b", "#44721d"] } as const;
+const SAMPLE = { price: 40, postage: 3, cost: 16, delivery: 3, ads: 0.03 }, EXAMPLE = profitOf(SAMPLE);
+
+/** The opening screen. It shows one marketplace at a time; the bar in the dock runs the timer, so a paused bar is a paused show. */
+function Hero({ as: Title, to, open }: { as: "h1" | "h2"; to(id: string): void; open(id: ServiceId): void }) {
+  const [id, setId] = useState<ServiceId>("ebay"), [auto, setAuto] = useState(true);
+  const s = SERVICES.find((x) => x.id === id)!, next = () => setId(SERVICES[(SERVICES.indexOf(s) + 1) % SERVICES.length].id);
+  const ask = whatsapp(`Hi, I would like to talk about selling on ${s.name}.`);
+  const lean = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const b = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--x", ((e.clientX - b.left) / b.width - 0.5).toFixed(3)); e.currentTarget.style.setProperty("--y", ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
+  };
+  return (
+    <section className={`pf-hero pf-dark ${auto ? "" : "still"}`} style={{ "--a1": ARCH[id][0], "--a2": ARCH[id][1] } as CSSProperties} onPointerMove={lean}>
+      <div className="pf-hero-text">
+        <Title><span className="sr-only">Start and run your store on eBay, Amazon, TikTok Shop, Walmart, Etsy or Shopify</span>
+          <span aria-hidden>Start and run your store on <span className="pf-word" key={id}><Tile id={id} /><b>{s.name}</b></span></span></Title>
+        <p>Account setup, product research, listings and daily orders. Let us help you run it, or learn to do it yourself.</p>
+        <div className="pf-cta"><a className="btn" href={ask} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => open(id)}>See {s.name} help</button></div>
+      </div>
+      <div className="pf-stage">
+        <i className="pf-ring" aria-hidden /><i className="pf-ring two" aria-hidden /><i className="pf-arch" aria-hidden />
+        <img src={founder} width={688} height={1149} alt="The founder in a blue shirt and sunglasses" />
+        <div className="pf-float pf-does" key={id}><b>What we help with</b><ul>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><Check size={14} strokeWidth={3} aria-hidden />{p}</li>)}</ul></div>
+        <button className="pf-float pf-keep" onClick={() => to("profit")}><span>Example eBay UK sale of {gbp(EXAMPLE.total)}</span><strong>{gbp(EXAMPLE.net)}</strong><i aria-hidden><u style={{ width: `${(EXAMPLE.net / EXAMPLE.total) * 100}%` }} /></i><em>left after all costs <ArrowRight size={15} aria-hidden /></em></button>
+      </div>
+      <div className="pf-dock">
+        <div role="group" aria-label="Choose a marketplace">{SERVICES.map((x) => (
+          <button key={x.id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { setId(x.id); setAuto(false); }}><Tile id={x.id} /><span>{x.name}</span>{x.id === id && <i className="pf-time" onAnimationEnd={next} />}</button>))}</div>
+        <button className="pf-play" aria-label={auto ? "Pause the marketplaces" : "Play the marketplaces"} onClick={() => setAuto(!auto)}>{auto ? <Pause size={17} /> : <Play size={17} />}</button>
+      </div>
+    </section>
+  );
+}
 
 function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
   const list = useRef<HTMLDivElement>(null), s = SERVICES.find((x) => x.id === id)!;
@@ -97,24 +134,13 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [service, setService] = useState<ServiceId>("ebay");
   const to = (id: string) => root.current?.querySelector(`#pf-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const Title = inside ? "h2" : "h1";
   return (
     <div className={`pf ${inside ? "inside" : ""}`} ref={root}>
       {!inside && <header className="pf-nav"><Brand />
         <nav aria-label="Sections">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
         <a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={17} aria-hidden />WhatsApp</a></header>}
 
-      <section className="pf-hero pf-dark">
-        <div className="pf-hero-text">
-          <Title>Start and run your store on eBay, Amazon or TikTok Shop</Title>
-          <p>Account setup, product research, listings and daily orders. Let us help you run it, or learn to do it yourself.</p>
-          <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See services</button></div>
-        </div>
-        <div className="pf-stage">
-          <img src={founder} width={688} height={1149} alt="The founder in a blue shirt and sunglasses" />
-          {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} />{s.name}</button>)}
-        </div>
-      </section>
+      <Hero as={inside ? "h2" : "h1"} to={to} open={(id) => { setService(id); to("services"); }} />
 
       <section id="pf-services" className="pf-part"><Head title="Choose where you want to sell">Each one can be setup only, or help with the daily work too.</Head><Services id={service} pick={setService} /></section>
 
