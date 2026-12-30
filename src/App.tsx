@@ -1,5 +1,5 @@
-import { LayoutDashboard, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { BriefcaseBusiness, Check, ExternalLink, LayoutDashboard, Link2, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
 import { Chat, type Msg } from "./components/Chat";
@@ -15,8 +15,9 @@ import { Overview } from "./pages/Overview";
 import { PhotoProvider, usePhotos } from "./photos";
 import { useLive } from "./useLive";
 
-const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb]] as const;
-const TINT: Record<string, string> = { overview: "#12a070", orders: "#2f7df6", products: "#f2872c", customers: "#8a5cf0", fulfilment: "#0f9fb3", insights: "#e8a90c" };
+const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb], ["portfolio", "Portfolio", BriefcaseBusiness]] as const;
+const Portfolio = lazy(() => import("./portfolio/Portfolio"));
+const TINT: Record<string, string> = { overview: "#12a070", orders: "#2f7df6", products: "#f2872c", customers: "#8a5cf0", fulfilment: "#0f9fb3", insights: "#e8a90c", portfolio: "#e0457b" };
 const RANGES = [["all", "Whole month"], ["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"]] as const;
 const pageFromHash = () => PAGES.find(([id]) => id === location.hash.slice(2))?.[0] ?? "overview";
 
@@ -43,6 +44,13 @@ function Login({ onDone }: { onDone(): void }) {
       </form>
     </main>
   );
+}
+
+function ShareLink() {
+  const [done, setDone] = useState(false);
+  const url = `${location.origin}/portfolio`;
+  return <div className="pf-top"><button className="btn soft" onClick={async () => { try { await navigator.clipboard.writeText(url); setDone(true); setTimeout(() => setDone(false), 2000); } catch { prompt("Copy this link", url); } }}>{done ? <Check size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}{done ? "Copied" : "Copy link"}</button>
+    <a className="btn" href="/portfolio" target="_blank" rel="noopener"><ExternalLink size={16} aria-hidden />Open page</a></div>;
 }
 
 function Ago({ at }: { at: number }) {
@@ -113,7 +121,7 @@ export function App() {
     <PhotoProvider value={photos}><div className="app">
       <aside className="side">
         <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
-        <nav aria-label="Pages" style={{ "--at": PAGES.findIndex(([id]) => id === page) } as CSSProperties}>{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{mobile && id === "insights" ? "Insights" : name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <nav aria-label="Pages" style={{ "--at": PAGES.findIndex(([id]) => id === page) } as CSSProperties}>{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{mobile && id === "insights" ? "Insights" : mobile && id === "customers" ? "Buyers" : name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
         <div className="side-foot">
           <InstallButton />
           <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" title={themeName} onClick={flip}><i className="tile" aria-hidden style={{ "--t": "#5b5fd6" } as CSSProperties}><ThemeIcon size={17} /></i><span>Dark mode</span><span className="switch" aria-hidden /></button>
@@ -123,12 +131,13 @@ export function App() {
       <main ref={main}>
         <header className="topbar">
           <h1>{current[1]}</h1>
-          <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>
+          {page !== "portfolio" && <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>}
           <span className="grow" />
           {mobile && <button className="round" aria-label="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={19} /></button>}
+          {page === "portfolio" ? <ShareLink /> : <>
           <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{p.label.split(" ")[0]}<span className="yr"> {p.label.split(" ").slice(1).join(" ")}</span></button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
           {periods.length > 4 && <select aria-label="Older month" value={period && periods.indexOf(period) < periods.length - 4 ? period.id : ""} onChange={(e) => e.target.value && pick(e.target.value)}><option value="">Older</option>{periods.slice(0, -4).reverse().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>}
-          <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select>
+          <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select></>}
           {ASK_AI && <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>}
         </header>
         {live.error && <p className="banner" role="alert">{live.error}</p>}
@@ -139,6 +148,7 @@ export function App() {
           {page === "customers" && <Customers {...view} />}
           {page === "fulfilment" && <Fulfilment {...view} />}
           {page === "insights" && <Insights {...view} />}
+          {page === "portfolio" && <Suspense fallback={<div className="boot" role="status">Loading the page</div>}><Portfolio inside /></Suspense>}
         </div>
       </main>
       {change && <div className="toast" role="status"><i aria-hidden /><div><b>Sheet updated</b><span>{[change.added.length && `${plural(change.added.length, "new order")}`, change.updated.length && `${plural(change.updated.length, "order")} changed`, change.removed && `${change.removed} removed`].filter(Boolean).join(", ")}</span></div>{change.keys.size > 0 && <button className="link" onClick={() => { setMonth("all"); setRange("all"); show("Just changed", [...change.added, ...change.updated]); }}>See</button>}<button className="icon-btn" aria-label="Dismiss" onClick={live.clearChange}><X size={15} /></button></div>}

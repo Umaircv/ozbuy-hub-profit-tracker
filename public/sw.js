@@ -17,7 +17,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   const page = e.request.mode === "navigate";
-  const key = page ? "/" : e.request;
+  const key = page ? (url.pathname.startsWith("/portfolio") ? "/portfolio" : "/") : e.request; // two separate pages
   e.respondWith((async () => {
     // Files in /assets have a unique name per version, so a saved copy is always right.
     if (url.pathname.startsWith("/assets/")) {
