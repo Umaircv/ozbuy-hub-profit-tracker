@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleAlert, CircleCheck, Clock3, Lightbulb, PackageCheck, PackageX, RotateCcw, Truck, X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type TouchEvent } from "react";
 import { STAGES, aud, niceDate, type Insight, type Tone } from "../../shared/analytics";
 import type { Order, Stage } from "../../shared/types";
 import { Photo } from "../photos";
@@ -64,8 +64,8 @@ export function InsightRow(p: InsightProps) {
   );
 }
 
-/** Side panel with focus handling and Escape to close. */
-export function Drawer({ label, onClose, children, wide }: { label: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+/** Side panel with focus handling and Escape to close. With `menu` it stays a side panel on phones too, and a swipe to the right closes it. */
+export function Drawer({ label, onClose, children, wide, menu }: { label: string; onClose(): void; children: ReactNode; wide?: boolean; menu?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   const drag = useRef<number | null>(null);
@@ -93,10 +93,18 @@ export function Drawer({ label, onClose, children, wide }: { label: string; onCl
   }, []);
   const move = (y: number) => { if (drag.current !== null && ref.current) ref.current.style.transform = `translateY(${Math.max(0, y - drag.current)}px)`; };
   const drop = (y: number) => { const far = drag.current !== null && y - drag.current > 90; drag.current = null; if (far) onClose(); else if (ref.current) ref.current.style.transform = ""; };
+  const from = useRef<[number, number] | null>(null);
+  const slide = (x: number, y: number) => { const f = from.current; return f && x - f[0] > 12 && x - f[0] > Math.abs(y - f[1]) * 1.5 ? x - f[0] : 0; };
+  const letGo = (x: number, y: number) => { const d = slide(x, y); from.current = null; if (d > 80) onClose(); else if (ref.current) ref.current.style.transform = ""; };
+  const swipe = menu ? {
+    onTouchStart: (e: TouchEvent) => { from.current = [e.touches[0].clientX, e.touches[0].clientY]; },
+    onTouchMove: (e: TouchEvent) => { const d = slide(e.touches[0].clientX, e.touches[0].clientY); if (ref.current) ref.current.style.transform = d ? `translateX(${d}px)` : ""; },
+    onTouchEnd: (e: TouchEvent) => letGo(e.changedTouches[0].clientX, e.changedTouches[0].clientY), onTouchCancel: () => letGo(-1, 0),
+  } : {};
   return (
-    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`drawer ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
-        <div className="grab" aria-hidden onTouchStart={(e) => { drag.current = e.touches[0].clientY; }} onTouchMove={(e) => move(e.touches[0].clientY)} onTouchEnd={(e) => drop(e.changedTouches[0].clientY)} onTouchCancel={() => drop(0)} />
+    <div className={`scrim ${menu ? "soft" : ""}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div {...swipe} className={`drawer ${wide ? "wide" : ""} ${menu ? "m-menu" : ""}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
+        {!menu && <div className="grab" aria-hidden onTouchStart={(e) => { drag.current = e.touches[0].clientY; }} onTouchMove={(e) => move(e.touches[0].clientY)} onTouchEnd={(e) => drop(e.changedTouches[0].clientY)} onTouchCancel={() => drop(0)} />}
         <button className="icon-btn drawer-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
         {children}
       </div>

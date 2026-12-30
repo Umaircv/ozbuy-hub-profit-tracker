@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, ExternalLink, Flame, LayoutDashboard, Link2, Megaphone, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
+import { BriefcaseBusiness, Check, ExternalLink, Flame, LayoutDashboard, Link2, LogOut, Megaphone, Menu, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
@@ -76,17 +76,12 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const theme = useTheme();
   const mobile = useMobile();
-  const main = useRef<HTMLElement>(null), menu = useRef<HTMLElement>(null);
+  const [menu, setMenu] = useState(false);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => { const f = () => { setPage(pageFromHash()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (ASK_AI && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setChat((c) => (c ? null : { first: null })); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   useEffect(() => { if (!change) return; const t = setTimeout(live.clearChange, 9000); return () => clearTimeout(t); }, [change]); // eslint-disable-line
-  // On phones the menu is one row that slides sideways: keep the open page in the middle of it.
-  const ready = !!data;
-  useEffect(() => {
-    const n = menu.current, a = n?.querySelector<HTMLElement>("[aria-current]");
-    if (n && a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [page, ready, mobile]);
   const go = useCallback((p: string) => { location.hash = `/${p}`; }, []);
 
   const today = todayInSydney();
@@ -117,7 +112,10 @@ export function App() {
   };
   const current = PAGES.find(([id]) => id === page)!;
   const opened = detail ? data.orders.find((o) => o.key === detail) : undefined;
-  const nav = (id: string) => { if (id === "orders") setFocus(null); go(id); };
+  const nav = (id: string) => { setMenu(false); if (id === "orders") setFocus(null); go(id); };
+  const urgent = list.filter((i) => i.tone === "critical").length;
+  const item = ([id, name, Icon]: (typeof PAGES)[number]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{name}</span>{id === "insights" && urgent > 0 && <em aria-label="need fixing">{urgent}</em>}</a>;
+  const liveButton = <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>;
   const flip = () => theme.set(theme.dark ? "light" : "dark");
   const themeName = theme.dark ? "Light mode" : "Dark mode", ThemeIcon = theme.dark ? Moon : Sun;
   const signOut = async () => { setSettings(false); await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); };
@@ -127,27 +125,26 @@ export function App() {
 
   return (
     <PhotoProvider value={photos}><div className="app">
-      <aside className="side">
+      {!mobile && <aside className="side">
         <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
-        <nav aria-label="Pages" ref={menu}>{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <nav aria-label="Pages">{PAGES.map(item)}</nav>
         <div className="side-foot">
           <InstallButton />
           <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" title={themeName} onClick={flip}><i className="tile" aria-hidden style={{ "--t": "#5b5fd6" } as CSSProperties}><ThemeIcon size={17} /></i><span>Dark mode</span><span className="switch" aria-hidden /></button>
           <button aria-label="Settings" title="Settings" onClick={() => setSettings(true)}><i className="tile" aria-hidden style={{ "--t": "#7b858f" } as CSSProperties}><SlidersHorizontal size={17} /></i><span>Settings</span></button>
         </div>
-      </aside>
+      </aside>}
       <main ref={main}>
-        <header className="topbar">
-          <h1>{current[1]}</h1>
-          {!NO_DATES.includes(page) && <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>}
-          <span className="grow" />
-          {mobile && <button className="round" aria-label="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={19} /></button>}
+        {mobile && <header className="m-bar"><img src="/icon.svg" alt="" width={36} height={36} /><h1>{current[1]}</h1><span className="grow" />
+          <button className="m-open" aria-label={urgent ? `Menu, ${urgent} to fix` : "Menu"} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={22} aria-hidden />{urgent > 0 && <em aria-hidden>{urgent}</em>}</button></header>}
+        {!(mobile && page === "leads") && <header className="topbar">
+          {!mobile && <><h1>{current[1]}</h1>{!NO_DATES.includes(page) && liveButton}<span className="grow" /></>}
           {page === "portfolio" ? <ShareLink /> : NO_DATES.includes(page) ? null : <>
           <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{p.label.split(" ")[0]}<span className="yr"> {p.label.split(" ").slice(1).join(" ")}</span></button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
           {periods.length > 4 && <select aria-label="Older month" value={period && periods.indexOf(period) < periods.length - 4 ? period.id : ""} onChange={(e) => e.target.value && pick(e.target.value)}><option value="">Older</option>{periods.slice(0, -4).reverse().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>}
           <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select></>}
           {ASK_AI && <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>}
-        </header>
+        </header>}
         {live.error && <p className="banner" role="alert">{live.error}</p>}
         <div className="page" key={page}>
           {page === "overview" && <Overview {...view} />}
@@ -165,6 +162,14 @@ export function App() {
       {!change && <InstallBanner />}
       {opened && <Drawer key={detail} label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} all={data.orders} onProduct={(n) => { setDetail(null); setProduct(n); }} /></Drawer>}
       {product && productOrders.length > 0 && !opened && <Drawer label="Product details" onClose={() => setProduct(null)}><ProductDetail name={productOrders[0].title} orders={productOrders} label={ofProduct.length ? label : "All months"} onOrders={() => { if (!ofProduct.length) { setMonth("all"); setRange("all"); } setProduct(null); show(productOrders[0].title, productOrders); }} /></Drawer>}
+      {menu && <Drawer menu label="Menu" onClose={() => setMenu(false)}>
+        <div className="brand"><img src="/icon.svg" alt="" width={42} height={42} /><span>OZBUY HUB{liveButton}</span></div>
+        <nav aria-label="Pages">{PAGES.map(item)}</nav>
+        <div className="m-foot">
+          <InstallButton />
+          <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" onClick={flip}><ThemeIcon size={19} aria-hidden /><span>Dark mode</span><span className="switch" aria-hidden /></button>
+          <div><button onClick={() => { setMenu(false); setSettings(true); }}><SlidersHorizontal size={18} aria-hidden /><span>Settings</span></button><button onClick={() => { setMenu(false); void signOut(); }}><LogOut size={18} aria-hidden /><span>Sign out</span></button></div>
+        </div></Drawer>}
       {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings onSignOut={signOut} /></Drawer>}
       {ASK_AI && chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
     </div></PhotoProvider>
