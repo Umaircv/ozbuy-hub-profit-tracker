@@ -38,3 +38,9 @@ export const FAQ: [string, string][] = [
   ["Can you manage a store I already have?", "Yes. Tell us the marketplace and what is going wrong, and we will look at that first."],
   ["Do you guarantee sales or profit?", "No. Results depend on the product, the price, the market and the health of your account. We help you check the numbers before you spend."],
 ];
+
+export const STEPS = [
+  ["Send a message", "Say which marketplace you want and where you are now."],
+  ["We look at it together", "Your idea or your account, the costs and the first job to do."],
+  ["Choose setup, daily help or training", "Start with one and change later if you need to."],
+] as const;

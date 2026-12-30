@@ -1,16 +1,60 @@
-import { ArrowRight, AtSign, Check, ChevronDown, MessageCircle, Package, Palette, Phone, ShoppingBag, Store, Tag, Video } from "lucide-react";
-import { useRef, useState, type CSSProperties } from "react";
-import { FAQ, INSTAGRAM, PHONE, SERVICES, TOPICS, WEEKS, whatsapp } from "./content";
-import ebay from "./ebay.webp";
+import { ArrowRight, AtSign, Check, ChevronDown, MapPin, MessageCircle, Package, Palette, Phone, ShoppingBag, Store, Tag, Video } from "lucide-react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { FAQ, INSTAGRAM, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
+import founder from "./founder.webp";
 import miami from "./miami.webp";
 import "./portfolio.css";
+import { profitOf } from "./profit";
 import sunset from "./sunset.webp";
 import sydney from "./sydney.webp";
+import teaching from "./teaching.webp";
 
 const LOOK = { ebay: [Tag, "#2f7df6"], amazon: [Package, "#f2872c"], tiktok: [Video, "#e0457b"], walmart: [Store, "#0f9fb3"], etsy: [Palette, "#8a5cf0"], shopify: [ShoppingBag, "#12a070"] } as const;
+type ServiceId = (typeof SERVICES)[number]["id"];
 const HELLO = "Hi OZBUY HUB, I would like to talk about my online store.";
-const NAV = [["services", "Services"], ["training", "Training"], ["about", "About"], ["contact", "Contact"]] as const;
+const NAV = [["services", "Services"], ["profit", "Profit check"], ["training", "Training"], ["about", "About"], ["contact", "Contact"]] as const;
 const out = { target: "_blank", rel: "noopener noreferrer" };
+const tel = `tel:${PHONE.replace(/ /g, "")}`;
+const gbp = (n: number) => `${n < 0 ? "-" : ""}£${Math.abs(n).toFixed(2)}`;
+const Tile = ({ id, size = 22 }: { id: ServiceId; size?: number }) => { const [Icon, color] = LOOK[id]; return <i className="tile" aria-hidden style={{ "--t": color } as CSSProperties}><Icon size={size} /></i>; };
+
+function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
+  const list = useRef<HTMLDivElement>(null), s = SERVICES.find((x) => x.id === id)!;
+  const keys = (e: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    e.preventDefault(); const n = (SERVICES.indexOf(s) + step + SERVICES.length) % SERVICES.length; pick(SERVICES[n].id);
+    (list.current?.children[n] as HTMLElement).focus();
+  };
+  return (
+    <div className="pf-pick">
+      <div className="pf-tabs" role="tablist" aria-label="Marketplaces" ref={list} onKeyDown={keys}>{SERVICES.map((x) => (
+        <button key={x.id} role="tab" id={`tab-${x.id}`} aria-selected={x.id === id} aria-controls="pf-panel" tabIndex={x.id === id ? 0 : -1} onClick={() => pick(x.id)}><Tile id={x.id} /><span>{x.name}</span><ArrowRight size={20} aria-hidden /></button>))}</div>
+      <div className="pf-panel" id="pf-panel" role="tabpanel" aria-labelledby={`tab-${id}`} key={id} style={{ "--t": LOOK[id][1] } as CSSProperties}>
+        <div className="pf-panel-top"><h3>{s.name}</h3><p>{s.line}</p></div>
+        <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
+        <a className="btn" href={whatsapp(`Hi OZBUY HUB, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a>
+      </div>
+    </div>
+  );
+}
+
+function ProfitCheck() {
+  const [f, setF] = useState({ price: 40, postage: 3, cost: 16, delivery: 3, ads: 3 });
+  const p = profitOf({ ...f, ads: f.ads / 100 }), loss = p.net < 0;
+  const rows: [keyof typeof f, string, number, number][] = [["price", "Selling price", 100, 0.5], ["postage", "Postage the buyer pays", 15, 0.5], ["cost", "Supplier price", 80, 0.5], ["delivery", "Supplier delivery", 15, 0.5], ["ads", "Advertising rate", 15, 0.5]];
+  const parts: [string, number, string][] = [["Product and delivery", p.goods, "#7c93ff"], ["eBay fees and VAT", p.fees, "#ffb35c"], ["Advertising", p.advert, "#ff7fa5"], ["Kept for returns", p.returns, "#b39bff"]];
+  const whole = Math.max(p.total, p.goods + p.fees + p.advert + p.returns) || 1;
+  return (
+    <div className="pf-profit card">
+      <div className="pf-sliders">{rows.map(([k, name, max, step]) => <label key={k}><span>{name}<output>{k === "ads" ? `${f[k]}%` : gbp(f[k])}</output></span>
+        <input type="range" min={k === "price" ? 1 : 0} max={max} step={step} value={f[k]} style={{ "--v": `${((f[k] - (k === "price" ? 1 : 0)) / (max - (k === "price" ? 1 : 0))) * 100}%` } as CSSProperties} onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })} /></label>)}</div>
+      <div className="pf-dark pf-result"><p>{loss ? "You would lose" : "You keep"}</p><strong className={loss ? "loss" : ""} aria-live="polite">{gbp(Math.abs(p.net))}</strong><p>from a sale of {gbp(p.total)}</p>
+        <div className="pf-split" aria-hidden>{parts.map(([n, v, c]) => <i key={n} style={{ width: `${(v / whole) * 100}%`, background: c }} />)}{!loss && <i style={{ flex: 1, background: "#5bd6a9" }} />}</div>
+        <ul>{parts.map(([n, v, c]) => <li key={n}><i style={{ background: c }} aria-hidden />{n}<b>{gbp(v)}</b></li>)}</ul></div>
+      <p className="pf-small">An example for eBay UK: 11.9% final value fee, per-order and regulatory fees, 20% VAT on fees, and 3% set aside for returns. Real fees depend on the category and change over time.</p>
+    </div>
+  );
+}
 
 function Enquiry() {
   const [f, setF] = useState({ name: "", service: "", stage: "", note: "" });
@@ -31,9 +75,12 @@ function Enquiry() {
   );
 }
 
+const Fold = ({ items, name }: { items: [string, string][]; name: string }) => <div className="pf-fold">{items.map(([t, d]) => <details key={t} name={name}><summary>{t}<ChevronDown size={18} aria-hidden /></summary><p>{d}</p></details>)}</div>;
+
 /** The public services page. Inside the dashboard it is shown without its own menu and footer bar. */
 export default function Portfolio({ inside }: { inside?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
+  const [service, setService] = useState<ServiceId>("ebay");
   const to = (id: string) => root.current?.querySelector(`#pf-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const Title = inside ? "h2" : "h1";
   return (
@@ -42,54 +89,55 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
         <nav aria-label="Sections">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
         <a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={17} aria-hidden />WhatsApp</a></header>}
 
-      <section className="pf-hero card">
-        <div>
+      <section className="pf-hero pf-dark">
+        <div className="pf-hero-text">
           <Title>Start and run your store on eBay, Amazon or TikTok Shop</Title>
           <p>Account setup, product research, listings and daily orders. Let us help you run it, or learn to do it yourself.</p>
           <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See services</button></div>
         </div>
-        <img src={sunset} width={450} height={725} alt="The founder of OZBUY HUB speaking into a small microphone on a beach promenade at sunset" />
-      </section>
-
-      <section id="pf-services" className="pf-part"><h2>Services</h2><p className="pf-lead">Pick a marketplace. Each one can be setup only, or help with the daily work too.</p>
-        <div className="pf-services">{SERVICES.map((s) => { const [Icon, color] = LOOK[s.id]; return (
-          <article key={s.id} className={`card s-card-${s.id}`} style={{ "--t": color } as CSSProperties}>
-            <div><i className="tile" aria-hidden><Icon size={20} /></i><h3>{s.name}</h3><p>{s.line}</p>
-              <ul>{s.points.map((x) => <li key={x}><Check size={16} aria-hidden />{x}</li>)}</ul>
-              <a href={whatsapp(`Hi OZBUY HUB, I would like to ask about ${s.name}.`)} {...out}>Ask about {s.name}<ArrowRight size={16} aria-hidden /></a></div>
-            {s.id === "ebay" && <img src={ebay} width={460} height={440} loading="lazy" alt="The founder explaining eBay selling to the camera" />}
-          </article>); })}</div>
-      </section>
-
-      <section id="pf-training" className="pf-part"><h2>eBay training</h2><p className="pf-lead">Learn the work step by step, on screen, with practice after each topic.</p>
-        <div className="pf-train">
-          <div className="card"><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p>
-            <div className="pf-topics">{TOPICS.map(([t, d], i) => <details key={t} name="pf-topic"><summary><b>{i + 1}</b>{t}<ChevronDown size={17} aria-hidden /></summary><p>{d}</p></details>)}</div></div>
-          <div className="card"><h3>eBay UK advanced course</h3><p>For people who already know the basics and sell from the UK.</p>
-            <dl className="pf-facts"><div><dd>4</dd><dt>weeks</dt></div><div><dd>20</dd><dt>classes</dt></div><div><dd>90</dd><dt>minutes each</dt></div></dl>
-            <ol className="pf-weeks">{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><div><h4>{t}</h4><p>{d}</p></div></li>)}</ol>
-            <a className="btn wide" href={whatsapp("Hi OZBUY HUB, I would like to join the eBay training.")} {...out}>Ask about joining</a></div>
+        <div className="pf-stage">
+          <img src={founder} width={1080} height={1767} alt="The founder of OZBUY HUB, speaking into a small microphone" />
+          {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} size={18} />{s.name}</button>)}
         </div>
       </section>
 
-      <section id="pf-about" className="pf-part pf-about card">
-        <div className="pf-photos"><img src={sydney} width={392} height={600} loading="lazy" alt="The founder at Sydney Harbour with the Opera House behind" /><img src={miami} width={460} height={695} loading="lazy" alt="The founder at night in Brickell, Miami" /></div>
+      <section id="pf-services" className="pf-part"><header><h2>Choose where you want to sell</h2><p>Each one can be setup only, or help with the daily work too.</p></header><Services id={service} pick={setService} /></section>
+
+      <section id="pf-profit" className="pf-part"><header><h2>Know your profit before you list</h2><p>Many sellers forget fees, VAT and returns. Move the sliders to see what is really left.</p></header><ProfitCheck /></section>
+
+      <section id="pf-training" className="pf-part"><header><h2>Learn eBay from the first account to the first orders</h2><p>Work on screen, step by step, with practice after each topic.</p></header>
+        <div className="pf-course pf-dark"><div className="pf-course-top"><div><h3>eBay UK advanced course</h3><p>For people who already know the basics and sell from the UK.</p></div>
+          <dl><div><dd>4</dd><dt>weeks</dt></div><div><dd>20</dd><dt>classes</dt></div><div><dd>30</dd><dt>hours</dt></div></dl></div>
+          <ol>{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><h4>{t}</h4><p>{d}</p></li>)}</ol></div>
+        <div className="pf-full"><img src={teaching} width={1100} height={1052} loading="lazy" alt="The founder explaining eBay selling to the camera" />
+          <div><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p><Fold items={TOPICS} name="pf-topic" />
+            <a className="btn" href={whatsapp("Hi OZBUY HUB, I would like to join the eBay training.")} {...out}><MessageCircle size={18} aria-hidden />Ask about joining</a></div></div>
+      </section>
+
+      <section id="pf-about" className="pf-part pf-about">
         <div><h2>Meet the founder</h2>
           <p>OZBUY HUB sells to buyers across Australia on eBay. The help on this page comes from that daily work: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</p>
           <p>Follow the journey, and ask your questions about selling online, on Instagram.</p>
           <a className="btn soft" href={`https://www.instagram.com/${INSTAGRAM}/`} {...out}><AtSign size={18} aria-hidden />{INSTAGRAM} on Instagram</a></div>
-      </section>
-
-      <section id="pf-contact" className="pf-part"><h2>Tell us what you want to build</h2>
-        <div className="pf-contact"><div className="card"><Enquiry /></div>
-          <div className="pf-side"><div className="card pf-call"><h3>Prefer to talk?</h3><p>Call or message us directly.</p><strong>{PHONE}</strong>
-            <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={`tel:${PHONE.replace(/ /g, "")}`}><Phone size={17} aria-hidden />Call</a></div></div>
-            <div className="card"><h3>Common questions</h3><div className="pf-topics">{FAQ.map(([q, a]) => <details key={q} name="pf-faq"><summary>{q}<ChevronDown size={17} aria-hidden /></summary><p>{a}</p></details>)}</div></div></div>
+        <div className="pf-photos">
+          <figure><img src={sydney} width={1100} height={1684} loading="lazy" alt="The founder at Sydney Harbour with the Opera House behind" /><figcaption><MapPin size={15} aria-hidden />Sydney</figcaption></figure>
+          <figure><img src={miami} width={1100} height={1662} loading="lazy" alt="The founder at night in Brickell, Miami" /><figcaption><MapPin size={15} aria-hidden />Miami</figcaption></figure>
+          <figure><img src={sunset} width={1100} height={1772} loading="lazy" alt="The founder on a beach promenade at sunset" /></figure>
         </div>
       </section>
 
+      <section id="pf-contact" className="pf-part pf-contact pf-dark">
+        <div><h2>Tell us what you want to build</h2>
+          <ol>{STEPS.map(([t, d]) => <li key={t}><i aria-hidden><Check size={17} /></i><div><h4>{t}</h4><p>{d}</p></div></li>)}</ol>
+          <p className="pf-or">Prefer to talk?</p><a className="pf-number" href={tel}>{PHONE}</a>
+          <div className="pf-cta"><a className="btn soft" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={tel}><Phone size={17} aria-hidden />Call</a></div></div>
+        <Enquiry />
+      </section>
+
+      <section className="pf-part pf-faq"><h2>Common questions</h2><Fold items={FAQ} name="pf-faq" /></section>
+
       <footer className="pf-foot"><p>OZBUY HUB is an independent business. eBay, Amazon, TikTok Shop, Walmart, Etsy and Shopify are trademarks of their owners, and none of them sponsors or endorses this page.</p></footer>
-      {!inside && <div className="pf-bar"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={`tel:${PHONE.replace(/ /g, "")}`}><Phone size={17} aria-hidden />Call</a></div>}
+      {!inside && <div className="pf-bar"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={tel}><Phone size={17} aria-hidden />Call</a></div>}
     </div>
   );
 }
