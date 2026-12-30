@@ -46,6 +46,6 @@
 }
 @media (max-width: 1000px) { .pf-nav nav { display: none; } .pf-nav { grid-template-columns: 1fr auto; } }
 @media (max-width: 700px) { .pf { padding: 10px 14px calc(100px + env(safe-area-inset-bottom)); overflow-x: clip; } .pf.inside { padding: 0; } .pf-bar { position: fixed; z-index: 7; inset: auto 12px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; padding: 7px; border-radius: 22px; background: var(--sheet); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: var(--glass-edge), var(--shadow); } .pf-top .btn { height: 40px; padding: 0 13px; } }
-@media (max-width: 360px) { .pf-nav { gap: 8px; padding-left: 10px; } .pf .pf-nav .btn { padding: 0 12px; } }
+@media (max-width: 360px) { .pf-nav { gap: 8px; padding-left: 10px; } .pf-nav .pf-brand { gap: 8px; font-size: 14px; } .pf-nav .pf-brand img { width: 30px; height: 30px; } .pf .pf-nav .btn svg { display: none; } .pf .pf-nav .btn { padding: 0 12px; } }
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) { .pf-part > * { animation: pf-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; } } } @keyframes pf-rise { from { opacity: .25; transform: translateY(44px); } }
 @container (max-width: 346px) { .pf-hero .pf-cta { display: grid; max-width: 230px; margin: 0 auto; } }
