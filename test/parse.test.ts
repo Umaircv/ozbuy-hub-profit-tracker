@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanLink, money, parseCsv, parseDate, parseState, parseTab, parseWorkbook } from "../shared/parse";
-import { aiContext, insights, products, projection, settlement, totals, verdict } from "../shared/analytics";
+import { aiContext, insights, postcodeOf, products, projection, settlement, totals, verdict } from "../shared/analytics";
 import { queryOrders } from "../worker/ai";
 
 const HEAD = ["Date", "eBay Title", "Variant", "Qty", "Order ID", "eBay Price (AUD)", "Source Price (AUD)", "Profit (AUD)", "ROI (%)", "Shipping Address", "Supplier Link", "Supplier Order ID", "Status", "Tracking Number", "Estimated Delivery", "Notes", "", "", ""];
@@ -44,6 +44,11 @@ describe("tab", () => {
     expect(d.periods.map((p) => [p.label, p.tabs, d.orders.filter((o) => o.period === p.id).length])).toEqual([["Sep 2026", ["Oct"], 3], ["Oct 2026", ["Oct"], 5], ["Nov 2026", ["Sheet4"], 3]]);
     expect(settlement(d.periods[0], d.orders)).toBeNull();
     expect(settlement(d.periods[1], d.orders)!.net).toBe(9);
+  });
+  it("finds the postcode, not a street or phone number", () => {
+    expect(postcodeOf({ address: "1234 High St, Parramatta NSW 2150, +61 400 555 666", state: "NSW" })).toBe("2150");
+    expect(postcodeOf({ address: "Unit 2, Darwin NT 0800 ph 0400 1234", state: "NT" })).toBe("0800");
+    expect(postcodeOf({ address: "No code here", state: "VIC" })).toBe("");
   });
   it("tells what to do with each product", () => {
     const g = [HEAD, ...([["Good", 10, 5], ["Good", 10, 5], ["Thin", 10, 9], ["Thin", 10, 9], ["New", 10, 5], ["Weak", 10, 9], ["Loss", 5, 9], ["Loss", 5, 9], ["Blank", 5, ""]] as const).map(([n, s, c], i) => row("1 Nov 2026", n, `C-${i}`, s, c))];

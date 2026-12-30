@@ -87,6 +87,10 @@ export function projection(p: Period | undefined, os: Order[], today: string): P
   return { soFar, daysSeen, daysInMonth, perDay: soFar / daysSeen, projected: (soFar / daysSeen) * daysInMonth };
 }
 
+const POSTCODES: Record<string, RegExp> = { NSW: /^[12]/, ACT: /^(02|26|29)/, VIC: /^[38]/, QLD: /^[49]/, SA: /^5/, WA: /^6/, TAS: /^7/, NT: /^0[89]/ };
+/** The Australian postcode in an address: the last 4-digit number that fits the state, so street and phone numbers don't count. */
+export const postcodeOf = (o: Pick<Order, "address" | "state">) => (o.address.match(/\b\d{4}\b/g) ?? []).reverse().find((c) => POSTCODES[o.state]?.test(c)) ?? "";
+
 export type Verdict = "sell" | "raise" | "test" | "fix";
 /** What to do with a product. Null when its source price is missing, so its return is unknown. */
 export function verdict(p: Product): Verdict | null {

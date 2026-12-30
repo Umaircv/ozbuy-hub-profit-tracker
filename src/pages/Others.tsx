@@ -1,6 +1,7 @@
-import { ChartColumn, CircleAlert, FlaskConical, LayoutGrid, ListChecks, Rocket, Rows3, Tag, ThumbsUp, TrendingUp, Wrench, X } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
-import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, verdict, weekdayOf, type Insight, type Tone, type Verdict } from "../../shared/analytics";
+import { ArrowDown, ChartColumn, CircleAlert, FlaskConical, LayoutGrid, ListChecks, Rocket, Rows3, Tag, ThumbsUp, TrendingUp, Wrench, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { Spot } from "../components/Globe";
+import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, postcodeOf, priceBands, products, totals, verdict, weekdayOf, type Insight, type Tone, type Verdict } from "../../shared/analytics";
 import { BarList, Heatmap, Ring } from "../components/charts";
 import { Card, Empty, InsightCard, InsightRow, OrderList, StagePill } from "../components/ui";
 import { Photo } from "../photos";
@@ -50,6 +51,8 @@ export function Products(v: View) {
   );
 }
 
+function NoGlobe({ onFail }: { onFail(): void }) { useEffect(onFail, []); return null; } // eslint-disable-line
+const Globe = lazy(() => import("../components/Globe").catch(() => ({ default: NoGlobe as unknown as typeof import("../components/Globe").default })));
 const SORTS = { profit: "Most profit", orders: "Most orders", sales: "Spent the most", last: "Newest first" } as const;
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase() || "?";
 
@@ -58,7 +61,13 @@ export function Customers(v: View) {
   const [state, setState] = useState("");
   const [by, setBy] = useState<keyof typeof SORTS>("profit");
   const [shown, setShown] = useState(50);
-  const states = group(v.orders, (o) => o.state), most = Math.max(1, ...states.map((s) => s.orders));
+  const [flat, setFlat] = useState(false); // this device can't draw 3D
+  const states = useMemo(() => group(v.orders, (o) => o.state).map((s) => ({ ...s, tip: `${s.name}: ${plural(s.orders, "order")}, ${aud(s.profit)} profit` })), [v.orders]), most = Math.max(1, ...states.map((s) => s.orders));
+  const spots = useMemo(() => {
+    const m = new Map<string, Spot>();
+    for (const o of v.orders) { const c = postcodeOf(o); if (c) { const x = m.get(c) ?? { postcode: c, state: o.state, n: 0 }; x.n++; m.set(c, x); } }
+    return [...m.values()];
+  }, [v.orders]);
   const buyers = useMemo(() => {
     const m = new Map<string, typeof v.orders>();
     for (const o of v.orders) { const k = o.ebayUser || o.customer; if (k) m.set(k, [...(m.get(k) ?? []), o]); }
@@ -66,25 +75,26 @@ export function Customers(v: View) {
   }, [v.orders]);
   const repeat = buyers.filter((b) => b.os.length > 1).length, t = totals(v.orders);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = buyers.filter((b) => (!state || b.os.some((o) => o.state === state)) && words.every((w) => `${b.os[0].customer} ${b.user} ${b.os.map((o) => o.title).join(" ")}`.toLowerCase().includes(w)))
+  // With a state picked the list is its orders, one row each. Without one, a returning buyer is one row.
+  const pool = state ? v.orders.filter((o) => o.state === state).map((o) => ({ user: o.key, os: [o], t: totals([o]), last: o.date ?? "" })) : buyers;
+  const rows = pool.filter((b) => words.every((w) => `${b.os[0].customer} ${b.os[0].ebayUser} ${b.os.map((o) => o.title).join(" ")}`.toLowerCase().includes(w)))
     .sort((a, b) => (by === "last" ? b.last.localeCompare(a.last) : b.t[by] - a.t[by]) || b.t.profit - a.t.profit);
   const facts = [["Buyers", buyers.length.toLocaleString(), ""], ["Came back", String(repeat), buyers.length ? `${pct(repeat / buyers.length)} of buyers` : ""], ["Average order", t.orders ? aud(t.sales / t.orders) : "–", "eBay price"], ["Profit per order", t.orders ? aud(t.profit / t.orders) : "–", "price minus source cost"]];
   const open = (b: (typeof buyers)[0]) => (b.os.length === 1 ? v.open(b.os[0]) : v.show(b.os[0].customer || b.user, b.os));
   const reset = () => setShown(50);
+  const choose = (s: string) => { setState(state === s ? "" : s); reset(); };
   return (
     <>
-      <dl className="facts card">{facts.map(([k, x, n]) => <div key={k}><dt>{k}</dt><dd>{x}</dd>{n && <span>{n}</span>}</div>)}</dl>
-      <div className="people">
-        <Card title="Where they live" note="Pick a state to see its buyers">
-          <ul className="states">{states.map((s) => <li key={s.name}><button aria-pressed={state === s.name} onClick={() => { setState(state === s.name ? "" : s.name); reset(); }}>
-            <b>{s.name}</b><span>{plural(s.orders, "order")}</span>
-            <span className="bar-track"><span className="bar" style={{ width: `${(s.orders / most) * 100}%`, minWidth: 8 }} /></span>
-            <small>{pct(s.orders / (t.orders || 1), 0)} of orders</small><small>{aud(s.profit / s.orders)} profit each</small>
-          </button></li>)}</ul>
-        </Card>
+      <section className="world" aria-label="Where orders come from">
+        {!flat && <Suspense fallback={<p className="globe-wait" role="status">Loading the globe</p>}><Globe states={states} spots={spots} picked={state} mobile={v.mobile} onPick={(s) => choose(s)} onFail={() => setFlat(true)} /></Suspense>}
+        {flat && <p className="globe-wait">The 3D globe can't load in this browser.</p>}
+        <div className="w-facts"><h2>Where orders come from</h2><p>{flat ? "Pick a state to see its orders" : "Tap a state to see its orders"}</p><dl>{facts.map(([k, x, n]) => <div key={k}><dt>{k}</dt><dd>{x}</dd>{n && <span>{n}</span>}</div>)}</dl></div>
+        <ul className="w-states">{states.map((s) => <li key={s.name}><button aria-pressed={state === s.name} title={s.tip} onClick={() => choose(s.name)}><b>{s.name}</b><span>{plural(s.orders, "order")}</span><i aria-hidden><i style={{ width: `${(s.orders / most) * 100}%` }} /></i><small>{aud(s.profit / s.orders)} profit each</small></button></li>)}</ul>
+        {state && <button className="w-go" onClick={() => document.querySelector(".buyers")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>See {plural(pool.length, "order")} from {state}<ArrowDown size={15} aria-hidden /></button>}
+      </section>
         <section className="card orders buyers">
-          <div className="card-head"><div><h2>{state ? `Buyers in ${state}` : "Buyers"}</h2><p>{rows.length === buyers.length ? "Everyone who ordered in this period" : `${rows.length} of ${plural(buyers.length, "buyer")}`}</p></div>
-            {state && <button className="chip" onClick={() => { setState(""); reset(); }}>{state}<X size={14} aria-label="Remove filter" /></button>}
+          <div className="card-head"><div><h2>{state ? `Orders from ${state}` : "Buyers"}</h2><p>{rows.length === pool.length ? (state ? plural(pool.length, "order") : "Everyone who ordered in this period") : `${rows.length} of ${plural(pool.length, state ? "order" : "buyer")}`}</p></div>
+            {state && <button className="chip" onClick={() => choose(state)}>{state}<X size={14} aria-label="Remove filter" /></button>}
             <div className="toolbar tight"><input type="search" aria-label="Search buyers" placeholder="Search name or product" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} /><select aria-label="Sort buyers" value={by} onChange={(e) => { setBy(e.target.value as typeof by); reset(); }}>{Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           </div>
           {!rows.length ? <Empty title="No buyers match">Try another name or state.</Empty> : v.mobile ? <ul className="olist">{rows.slice(0, shown).map((b) => <li key={b.user}><button onClick={() => open(b)}><span className="avatar" aria-hidden>{initials(b.os[0].customer)}</span><span className="o-main"><span className="o-title">{b.os[0].customer || b.user}</span><span className="o-meta">{b.os.length > 1 && <span className="again">{b.os.length} orders</span>}<span>{b.os[0].state}{b.last && `, ${niceDate(b.last)}`}</span></span></span><span className="o-side"><b className={b.t.profit < 0 ? "neg" : ""}>{aud(b.t.profit)}</b><small>of {aud(b.t.sales)}</small></span></button></li>)}</ul> :
@@ -96,7 +106,6 @@ export function Customers(v: View) {
               <td>{b.os[0].state}</td><td className="c-date">{b.last ? niceDate(b.last) : "–"}</td><td className="num c-sale">{aud(b.t.sales)}</td><td className={`num c-profit ${b.t.profit < 0 ? "neg" : ""}`}>{aud(b.t.profit)}</td></tr>)}</tbody></table></div>}
           {rows.length > shown && <button className="more" onClick={() => setShown(shown + 50)}>{rows.length - shown > 50 ? `Show 50 more of ${rows.length - shown}` : `Show the last ${rows.length - shown}`}</button>}
         </section>
-      </div>
     </>
   );
 }

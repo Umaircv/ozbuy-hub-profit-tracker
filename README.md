@@ -63,3 +63,7 @@ npm run build && npm run dev:worker   # http://localhost:8787
 ```
 
 Put the secrets in a `.dev.vars` file (`NAME=value` lines). It is ignored by git.
+
+## Map credits
+
+Globe picture: NASA Blue Marble, tinted. State outlines: Natural Earth. Postcode locations: matthewproctor/australianpostcodes. The postcode is read from each address in the browser and is never sent anywhere.
