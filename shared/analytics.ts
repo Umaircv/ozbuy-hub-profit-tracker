@@ -87,6 +87,15 @@ export function projection(p: Period | undefined, os: Order[], today: string): P
   return { soFar, daysSeen, daysInMonth, perDay: soFar / daysSeen, projected: (soFar / daysSeen) * daysInMonth };
 }
 
+export type Verdict = "sell" | "raise" | "test" | "fix";
+/** What to do with a product. Null when its source price is missing, so its return is unknown. */
+export function verdict(p: Product): Verdict | null {
+  if (p.roi === null) return null;
+  if (p.profit <= 0) return "fix";
+  if (p.orders > 1) return p.roi >= TARGET_ROI ? "sell" : "raise";
+  return p.roi >= TARGET_ROI ? "test" : "fix";
+}
+
 export type Tone = "critical" | "warning" | "opportunity" | "positive";
 export interface Insight {
   id: string; tone: Tone; area: "Pricing" | "Sourcing" | "Fulfilment" | "Growth" | "Money" | "Data";

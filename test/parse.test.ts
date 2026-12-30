@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanLink, money, parseCsv, parseDate, parseState, parseTab, parseWorkbook } from "../shared/parse";
-import { aiContext, insights, projection, settlement, totals } from "../shared/analytics";
+import { aiContext, insights, products, projection, settlement, totals, verdict } from "../shared/analytics";
 import { queryOrders } from "../worker/ai";
 
 const HEAD = ["Date", "eBay Title", "Variant", "Qty", "Order ID", "eBay Price (AUD)", "Source Price (AUD)", "Profit (AUD)", "ROI (%)", "Shipping Address", "Supplier Link", "Supplier Order ID", "Status", "Tracking Number", "Estimated Delivery", "Notes", "", "", ""];
@@ -44,6 +44,10 @@ describe("tab", () => {
     expect(d.periods.map((p) => [p.label, p.tabs, d.orders.filter((o) => o.period === p.id).length])).toEqual([["Sep 2026", ["Oct"], 3], ["Oct 2026", ["Oct"], 5], ["Nov 2026", ["Sheet4"], 3]]);
     expect(settlement(d.periods[0], d.orders)).toBeNull();
     expect(settlement(d.periods[1], d.orders)!.net).toBe(9);
+  });
+  it("tells what to do with each product", () => {
+    const g = [HEAD, ...([["Good", 10, 5], ["Good", 10, 5], ["Thin", 10, 9], ["Thin", 10, 9], ["New", 10, 5], ["Weak", 10, 9], ["Loss", 5, 9], ["Loss", 5, 9], ["Blank", 5, ""]] as const).map(([n, s, c], i) => row("1 Nov 2026", n, `C-${i}`, s, c))];
+    expect(Object.fromEntries(products(parseTab("v", g)!.orders).map((p) => [p.name, verdict(p)]))).toEqual({ Good: "sell", Thin: "raise", New: "test", Weak: "fix", Loss: "fix", Blank: null });
   });
   it("ignores tabs without orders", () => expect(parseTab("Guide", [["Status", "x"]])).toBeNull());
   it("projects only unfinished months", () => {

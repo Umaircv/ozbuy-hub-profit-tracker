@@ -1,27 +1,47 @@
-import { LayoutGrid, Rows3 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, weekdayOf, type Tone } from "../../shared/analytics";
-import { BarList, Heatmap, Ring, Scatter } from "../components/charts";
+import { FlaskConical, LayoutGrid, Rocket, Rows3, Tag, Wrench, X } from "lucide-react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, verdict, weekdayOf, type Tone, type Verdict } from "../../shared/analytics";
+import { BarList, Heatmap, Ring } from "../components/charts";
 import { Card, Empty, InsightCard, OrderList, StagePill } from "../components/ui";
 import { Photo } from "../photos";
 import type { View } from "./ctx";
 import { STAGE_COLOR, STAGE_ORDER } from "./Overview";
 
+const GROUPS: { id: Verdict; name: string; why: string; todo: string; Icon: typeof Tag; color: string }[] = [
+  { id: "sell", name: "Sell more", why: "Sold more than once, good return", todo: "Keep these listed and promote them.", Icon: Rocket, color: "var(--good)" },
+  { id: "raise", name: "Raise the price", why: "They sell, but earn little", todo: "Add to the price or find a cheaper supplier.", Icon: Tag, color: "var(--warning)" },
+  { id: "test", name: "Give it a push", why: "Good return, only one sale so far", todo: "Promote these and see if they sell again.", Icon: FlaskConical, color: "var(--s1)" },
+  { id: "fix", name: "Fix or stop", why: "Losing money, or one weak sale", todo: "Change the price or end the listing.", Icon: Wrench, color: "var(--critical)" },
+];
+
 export function Products(v: View) {
+  const [only, setOnly] = useState<Verdict | null>(null);
+  const pick = (id: Verdict) => { setOnly(only === id ? null : id); setShown(24); if (only !== id) requestAnimationFrame(() => document.querySelector(".p-list")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })); };
   const [q, setQ] = useState("");
   const [by, setBy] = useState<"profit" | "orders" | "roi" | "perOrder">("profit");
   const all = useMemo(() => products(v.orders), [v.orders]);
-  const rows = all.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b[by] ?? -9) - (a[by] ?? -9));
+  const groups = GROUPS.map((g) => ({ ...g, list: all.filter((p) => verdict(p) === g.id).sort((a, b) => (g.id === "fix" ? a.profit - b.profit : g.id === "raise" ? b.orders - a.orders : b.profit - a.profit)) }));
+  const unknown = all.filter((p) => verdict(p) === null).length, picked = GROUPS.find((g) => g.id === only);
+  const rows = all.filter((p) => (!only || verdict(p) === only) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b[by] ?? -9) - (a[by] ?? -9));
   const [table, setTable] = useState(false);
   const [shown, setShown] = useState(24);
   const first = useMemo(() => new Map(v.orders.map((o) => [o.key, o])), [v.orders]);
   const open = (p: (typeof all)[0]) => v.openProduct(p.name);
   return (
     <>
-      <Card className="late" title="Which products earn their place" note="Each dot is a product. High and right is best. The dashed line is a 25% ROI target.">
-        <Scatter target={TARGET_ROI * 100} dots={all.filter((p) => p.roi !== null).map((p) => ({ name: p.name, x: p.orders, y: p.roi! * 100, onClick: () => open(p), tip: <><p>{p.name}</p><div><b>{pct(p.roi)}</b> ROI</div><div><b>{p.orders}</b> orders</div><div><b>{aud(p.profit)}</b> profit</div></> }))} />
+      <Card title="What to do with each product" note={`A good return here means ${pct(TARGET_ROI, 0)} ROI or more.${unknown ? ` ${plural(unknown, "product")} left out: no source price in the sheet.` : ""}`}>
+        <div className="verdicts">{groups.map(({ id, name, why, todo, Icon, color, list }) => (
+          <section key={id} className={only === id ? "on" : ""} style={{ "--c": color } as CSSProperties}>
+            <button className="v-head" aria-pressed={only === id} disabled={!list.length} onClick={() => pick(id)}>
+              <i aria-hidden><Icon size={17} /></i><span><b>{name}</b><small>{why}</small></span><em>{list.length}</em>
+            </button>
+            <p className="v-todo">{todo}</p>
+            {!v.mobile && <ul>{list.slice(0, 3).map((p) => <li key={p.name}><button onClick={() => open(p)} title={p.name}><Photo o={first.get(p.keys[0])} /><span className="two"><span className="v-name">{p.name}</span><small>{plural(p.orders, "order")}, {pct(p.roi, 0)} ROI</small></span><b className={p.profit < 0 ? "neg" : ""}>{aud(p.profit)}</b></button></li>)}{!list.length && <li className="muted v-none">Nothing here for this period.</li>}</ul>}
+            {!v.mobile && list.length > 3 && <button className="v-all" onClick={() => pick(id)}>{only === id ? "Show every product" : `Show all ${list.length} below`}</button>}
+          </section>))}
+        </div>
       </Card>
-      <Card title={plural(rows.length, "product")} right={<div className="toolbar tight"><input type="search" aria-label="Search products" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} /><select aria-label="Sort by" value={by} onChange={(e) => setBy(e.target.value as typeof by)}><option value="profit">Most profit</option><option value="orders">Most orders</option><option value="roi">Best ROI</option><option value="perOrder">Profit per order</option></select>{!v.mobile && <button className="ghost" onClick={() => setTable(!table)}>{table ? <LayoutGrid size={15} /> : <Rows3 size={15} />}{table ? "Pictures" : "Table"}</button>}</div>}>
+      <Card className="p-list" title={picked ? `${picked.name}: ${plural(rows.length, "product")}` : plural(rows.length, "product")} right={<div className="toolbar tight">{picked && <button className="chip" onClick={() => setOnly(null)}>{picked.name}<X size={14} aria-label="Remove filter" /></button>}<input type="search" aria-label="Search products" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} /><select aria-label="Sort by" value={by} onChange={(e) => setBy(e.target.value as typeof by)}><option value="profit">Most profit</option><option value="orders">Most orders</option><option value="roi">Best ROI</option><option value="perOrder">Profit per order</option></select>{!v.mobile && <button className="ghost" onClick={() => setTable(!table)}>{table ? <LayoutGrid size={15} /> : <Rows3 size={15} />}{table ? "Pictures" : "Table"}</button>}</div>}>
         {!rows.length ? <Empty title="No products match">Try another name.</Empty> : !table || v.mobile ? <><ul className="gallery">{rows.slice(0, shown).map((p) => <li key={p.name}><button onClick={() => open(p)}><Photo o={first.get(p.keys[0])} size={240} /><span className="g-name">{p.name}</span><b className={p.profit < 0 ? "neg" : ""}>{aud(p.profit)}</b><span className="muted small">{plural(p.orders, "order")}, {pct(p.roi, 0)} ROI</span></button></li>)}</ul>{rows.length > shown && <button className="more" onClick={() => setShown(shown + 24)}>Show {Math.min(24, rows.length - shown)} more of {rows.length - shown}</button>}</> :
         <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Product</th><th className="num">Orders</th><th className="num">Units</th><th className="num">Sales</th><th className="num">Cost</th><th className="num">Profit</th><th className="num">Per order</th><th className="num">ROI</th><th>Last sold</th></tr></thead>
           <tbody>{rows.map((p) => <tr key={p.name} tabIndex={0} onClick={() => open(p)} onKeyDown={(e) => e.key === "Enter" && open(p)}><td><span className="prod"><Photo o={first.get(p.keys[0])} /><span className="title-cell wide" title={p.name}>{p.name}</span></span></td><td className="num">{p.orders}</td><td className="num">{p.units}</td><td className="num">{aud(p.sales)}</td><td className="num">{aud(p.cost)}</td><td className={`num ${p.profit < 0 ? "neg" : ""}`}>{aud(p.profit)}</td><td className="num">{aud(p.perOrder)}</td><td className={`num ${(p.roi ?? 0) < 0 ? "neg" : ""}`}>{pct(p.roi)}</td><td>{p.lastSold ? niceDate(p.lastSold) : "–"}</td></tr>)}</tbody></table></div>}

@@ -141,45 +141,21 @@ export function Heatmap({ days }: { days: { date: string; value: number; tip: st
   );
 }
 
-export interface Dot { name: string; x: number; y: number; tip: ReactNode; onClick(): void }
-/** Products by order count (log) and ROI, capped so one outlier can't flatten the rest. */
-export function Scatter({ dots, target }: { dots: Dot[]; target: number }) {
-  const [ref, w] = useWidth();
-  const [hit, setHit] = useState<Dot | null>(null);
-  const H = 340, L = 50, R = 16, T = 22, B = 40, top = 120, bottom = -25;
-  const mx = Math.max(10, ...dots.map((d) => d.x));
-  const X = (v: number) => L + 10 + (Math.log(v) / Math.log(mx)) * (w - L - R - 20);
-  const Y = (v: number) => T + ((top - Math.max(bottom, Math.min(top, v))) / (top - bottom)) * (H - T - B);
-  const near = (e: React.PointerEvent<SVGSVGElement>) => {
-    const b = e.currentTarget.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
-    let best: Dot | null = null, bd = 28 ** 2;
-    for (const d of dots) { const q = (X(d.x) - px) ** 2 + (Y(d.y) - py) ** 2; if (q < bd) { bd = q; best = d; } }
-    return best;
-  };
-  return (
-    <div className="chart" ref={ref} style={{ height: H }}>
-      {w > 0 && <svg width={w} height={H} role="img" aria-label="Products by number of orders and return" style={{ cursor: hit ? "pointer" : "default" }} onPointerMove={(e) => setHit(near(e))} onPointerLeave={() => setHit(null)} onClick={() => hit?.onClick()}>
-        {[-25, 0, 25, 50, 75, 100].map((v) => <g key={v}><line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} className={v === 0 ? "axis" : "grid"} /><text x={L - 8} y={Y(v) + 4} textAnchor="end">{v < 0 ? "−" : ""}{Math.abs(v)}%</text></g>)}
-        {[1, 2, 5, 10, 20, 50, 100].filter((v) => v <= mx).map((v) => <text key={v} x={X(v)} y={H - 20} textAnchor="middle">{v}</text>)}
-        <text x={w - R} y={H - 4} textAnchor="end">Orders</text><text x={0} y={11}>ROI</text>
-        <line x1={L} x2={w - R} y1={Y(target)} y2={Y(target)} className="ref" />
-        {dots.map((d) => <circle key={d.name} cx={X(d.x)} cy={Y(d.y)} r={hit === d ? 7 : 5} className={`ring dot ${hit && hit !== d ? "dim" : ""}`} />)}
-      </svg>}
-      {hit && <Tip x={X(hit.x)} y={Math.min(Y(hit.y) - 20, H - 130)} w={w}>{hit.tip}</Tip>}
-    </div>
-  );
-}
-
+/** The shape of the period in at most 12 steps, each the average of its days, so a long month stays calm. */
 export function Spark({ values, color }: { values: number[]; color: string }) {
   const id = useId();
   if (values.length < 2) return null;
-  const lo = Math.min(0, ...values), hi = Math.max(...values, lo + 1);
-  const p = values.map((v, i) => `${(i / (values.length - 1)) * 100},${34 - ((v - lo) / (hi - lo)) * 30}`).join(" L");
+  const k = Math.min(12, values.length);
+  const v = Array.from({ length: k }, (_, i) => { const part = values.slice(Math.floor((i * values.length) / k), Math.floor(((i + 1) * values.length) / k)); return part.reduce((a, b) => a + b, 0) / part.length; });
+  const lo = Math.min(0, ...v), span = Math.max(...v) - lo || 1, y = v.map((x) => 36 - ((x - lo) / span) * 32), line = smooth(y.map((q, i) => [(i / (k - 1)) * 100, q]));
   return (
-    <svg className="spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden style={{ color }}>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".34" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-      <path d={`M0,36 L${p} L100,36Z`} fill={`url(#${id})`} /><path d={`M${p}`} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div className="spark" aria-hidden style={{ color }}>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".26" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+        <path d={`${line} L100,40 L0,40Z`} fill={`url(#${id})`} /><path d={line} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <i style={{ top: `${(y[k - 1] / 40) * 100}%` }} />
+    </div>
   );
 }
 

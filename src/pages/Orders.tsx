@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Columns3, Download, ExternalLink, Images, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
-import { STAGES, aud, niceDate, pct, plural, totals } from "../../shared/analytics";
+import { STAGES, aud, niceDate, pct, totals } from "../../shared/analytics";
 import type { Order, Stage } from "../../shared/types";
 import { LINK_NAME, linkKind } from "../../shared/supplier";
 import { Empty, OrderList, StagePill } from "../components/ui";
@@ -27,8 +27,18 @@ const COLS: Col[] = [
   { id: "supplierOrderId", name: "Supplier order ID", ...t("supplierOrderId"), cell: (o) => (o.supplierOrderId ? <span className="mono">{o.supplierOrderId}</span> : <span className="gap">Missing</span>) },
   { id: "notes", name: "Notes", ...t("notes"), cell: (o) => (o.notes ? <span className="clip" title={o.notes}>{o.notes}</span> : <span className="none">–</span>) },
 ];
-// On screen the supplier sits beside the product. Exports keep the order of the sheet.
-const ON_SCREEN = [...COLS.slice(0, 2), COLS.find((c) => c.id === "supplierLink")!, ...COLS.slice(2).filter((c) => c.id !== "supplierLink")];
+// On screen, related details share a cell so a row reads in one glance. Exports keep every column in the order of the sheet.
+const col = (id: string) => COLS.find((c) => c.id === id)!;
+const MERGED: Record<string, (o: Order) => ReactNode> = {
+  title: (o) => <span className="prod"><Photo o={o} /><span className="two"><span className="title-cell" title={o.title}>{o.title || "Untitled product"}</span><small>{[o.orderId, o.variant, (o.qty ?? 1) > 1 && `Qty ${o.qty}`].filter(Boolean).join("  ·  ")}</small></span></span>,
+  roi: (o) => <span className={`roi ${o.roi === null ? "" : o.roi < 0 ? "bad" : o.roi < 0.25 ? "thin" : "good"}`}>{pct(o.roi)}</span>,
+  supplierLink: (o) => <span className="two">{o.supplierLink ? col("supplierLink").cell(o) : <span className="none">No link</span>}<small>{o.supplierOrderId ? `Order ${o.supplierOrderId.split(/\s+/)[0]}` : <span className="gap">No supplier order ID</span>}</small></span>,
+  stage: (o) => <span className="two"><span className={`dot-status s-${o.stage}`}><i aria-hidden />{STAGES[o.stage]}</span>{(o.tracking || o.eta) && <small className="clip" title={`${o.tracking} ${o.eta}`.trim()}>{o.tracking || o.eta}</small>}</span>,
+};
+const ON_SCREEN = [...["title", "date", "customer", "sale", "cost", "profit", "roi", "supplierLink", "stage"].map((id) => ({ ...col(id), ...(MERGED[id] ? { cell: MERGED[id] } : {}) })), ...["orderId", "variant", "qty", "tracking", "eta", "supplierOrderId", "notes"].map(col)];
+// Fixed widths keep the columns still while filtering; the product takes whatever is left.
+const WIDTH: Record<string, number> = { date: 68, customer: 124, sale: 86, cost: 100, profit: 72, roi: 66, supplierLink: 174, stage: 160, orderId: 144, variant: 130, qty: 60, tracking: 170, eta: 170, supplierOrderId: 170, notes: 180 };
+const USUAL = ON_SCREEN.slice(0, 9).map((c) => c.id);
 const PAGE = 50;
 
 function exportCsv(rows: Order[], name: string) {
@@ -50,14 +60,14 @@ export function Orders({ v, focus, clearFocus }: { v: View; focus: Focus | null;
   const [sort, setSort] = useState<{ id: string; down: boolean }>({ id: "date", down: true });
   const [shown, setShown] = useState(PAGE);
   const [picking, setPicking] = useState(false);
-  const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("hiddenCols") ?? "[]"); } catch { return []; } });
+  const [visible, setVisible] = useState<string[]>(() => { try { const x = JSON.parse(localStorage.getItem("orderCols") ?? "null"); return Array.isArray(x) && x.length ? x : USUAL; } catch { return USUAL; } });
   const dq = useDeferredValue(q);
   useEffect(() => setShown(PAGE), [dq, stage, state, result, sort, focus, v.label]);
   const states = useMemo(() => [...new Set(v.orders.map((o) => o.state))].sort(), [v.orders]);
 
   const rows = useMemo(() => {
     const words = dq.toLowerCase().split(/\s+/).filter(Boolean);
-    const col = COLS.find((c) => c.id === sort.id)!;
+    const by = col(sort.id);
     return v.orders.filter((o) => {
       if (focus && !focus.keys.has(o.key)) return false;
       if (stage && o.stage !== stage) return false;
@@ -68,10 +78,10 @@ export function Orders({ v, focus, clearFocus }: { v: View; focus: Focus | null;
       if (!words.length) return true;
       const hay = `${o.title} ${o.orderId} ${o.supplierOrderId} ${o.tracking} ${o.address} ${o.notes} ${o.variant}`.toLowerCase();
       return words.every((w) => hay.includes(w));
-    }).sort((a, b) => { const x = col.sort(a), y = col.sort(b); const c = x < y ? -1 : x > y ? 1 : a.row - b.row; return sort.down ? -c : c; });
+    }).sort((a, b) => { const x = by.sort(a), y = by.sort(b); const c = x < y ? -1 : x > y ? 1 : a.row - b.row; return sort.down ? -c : c; });
   }, [v.orders, dq, stage, state, result, sort, focus]);
-  const sumUp = totals(rows), cols = ON_SCREEN.filter((c) => !hidden.includes(c.id));
-  const toggle = (id: string) => { const h = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]; if (h.length < COLS.length) { setHidden(h); localStorage.setItem("hiddenCols", JSON.stringify(h)); } };
+  const sumUp = totals(rows), cols = ON_SCREEN.filter((c) => visible.includes(c.id));
+  const toggle = (id: string) => { const h = visible.includes(id) ? visible.filter((x) => x !== id) : [...visible, id]; if (h.length) { setVisible(h); localStorage.setItem("orderCols", JSON.stringify(h)); } };
 
   return (
     <section className="card orders">
@@ -83,18 +93,19 @@ export function Orders({ v, focus, clearFocus }: { v: View; focus: Focus | null;
         {v.mobile && <select aria-label="Sort by" value={`${sort.id}${sort.down ? "-" : "+"}`} onChange={(e) => setSort({ id: e.target.value.slice(0, -1), down: e.target.value.endsWith("-") })}><option value="date-">Newest first</option><option value="date+">Oldest first</option><option value="profit-">Most profit</option><option value="profit+">Least profit</option><option value="roi-">Best ROI</option><option value="sale-">Highest price</option></select>}
         <span className="grow" />
         {!v.mobile && <div className="pop"><button className="ghost" aria-expanded={picking} onClick={() => setPicking(!picking)}><Columns3 size={15} />Columns</button>
-          {picking && <div className="menu" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>{COLS.map((c) => <label key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={() => toggle(c.id)} />{c.name}</label>)}</div>}</div>}
+          {picking && <div className="menu" onKeyDown={(e) => e.key === "Escape" && setPicking(false)}>{ON_SCREEN.map((c) => <label key={c.id}><input type="checkbox" checked={visible.includes(c.id)} onChange={() => toggle(c.id)} />{c.name}</label>)}</div>}</div>}
         <button className="ghost" onClick={() => exportCsv(rows, v.label)} disabled={!rows.length}><Download size={15} />Export</button>
       </div>
       <div className="sumline">
         {focus && <button className="chip" onClick={clearFocus}>{focus.label}<X size={14} aria-label="Remove filter" /></button>}
-        <span><b>{plural(rows.length, "order")}</b></span><span>Sales {aud(sumUp.sales)}</span><span>Cost {aud(sumUp.cost)}</span><span>Profit {aud(sumUp.profit)}</span><span>ROI {pct(sumUp.roi)}</span>
+        <dl>{([["Orders", rows.length.toLocaleString()], ["Sales", aud(sumUp.sales)], ["Cost", aud(sumUp.cost)], ["Profit", aud(sumUp.profit)], ["ROI", pct(sumUp.roi)]] as const).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
       </div>
       {rows.length === 0 ? <Empty title="No orders match">Try fewer filters or another month.</Empty> : v.mobile ? <OrderList orders={rows.slice(0, shown)} changed={v.changed} onOpen={v.open} /> : (
         <div className="scroll table-wrap">
-          <table className="big-table">
-            <thead><tr>{cols.map((c) => <th key={c.id} className={c.num ? "num" : ""} aria-sort={sort.id === c.id ? (sort.down ? "descending" : "ascending") : "none"}><button onClick={() => setSort({ id: c.id, down: sort.id === c.id ? !sort.down : true })}>{c.name}{sort.id === c.id && (sort.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}</button></th>)}</tr></thead>
-            <tbody>{rows.slice(0, shown).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && v.open(o)}>{cols.map((c) => <td key={c.id} className={c.num ? "num" : ""}>{c.cell(o)}</td>)}</tr>)}</tbody>
+          <table className="big-table" style={{ minWidth: cols.reduce((a, c) => a + (WIDTH[c.id] ?? 226), 0) }}>
+            <colgroup>{cols.map((c) => <col key={c.id} style={{ width: WIDTH[c.id] }} />)}</colgroup>
+            <thead><tr>{cols.map((c) => <th key={c.id} className={`${c.num ? "num" : ""} c-${c.id}`} aria-sort={sort.id === c.id ? (sort.down ? "descending" : "ascending") : "none"}><button onClick={() => setSort({ id: c.id, down: sort.id === c.id ? !sort.down : true })}>{c.name}{sort.id === c.id && (sort.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}</button></th>)}</tr></thead>
+            <tbody>{rows.slice(0, shown).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && v.open(o)}>{cols.map((c) => <td key={c.id} className={`${c.num ? "num" : ""} c-${c.id}`}>{c.cell(o)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       )}
