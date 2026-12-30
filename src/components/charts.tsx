@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +31,7 @@ export interface Series { name: string; color: string; values: number[]; area?: 
 export function TrendChart({ labels, series, format, height = 260, name }: { labels: string[]; series: Series[]; format(n: number): string; height?: number; name: string }) {
   const [ref, w] = useWidth();
   const [at, setAt] = useState<number | null>(null);
+  const fade = useId();
   const all = series.flatMap((s) => s.values);
   const ys = ticks(Math.min(0, ...all), Math.max(0, ...all));
   const lo = ys[0], hi = ys[ys.length - 1];
@@ -52,7 +53,7 @@ export function TrendChart({ labels, series, format, height = 260, name }: { lab
           {series.map((s) => {
             const pts = s.values.map((v, i) => `${X(i)},${Y(v)}`).join(" L");
             return <g key={s.name}>
-              {s.area && <path d={`M${X(0)},${Y(0)} L${pts} L${X(n - 1)},${Y(0)}Z`} fill={s.color} opacity={0.1} />}
+              {s.area && <><defs><linearGradient id={fade} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity=".34" /><stop offset="1" stopColor={s.color} stopOpacity=".03" /></linearGradient></defs><path d={`M${X(0)},${Y(0)} L${pts} L${X(n - 1)},${Y(0)}Z`} fill={`url(#${fade})`} /></>}
               <path d={`M${pts}`} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               {(idx !== null || n === 1) && <circle cx={X(idx ?? 0)} cy={Y(s.values[idx ?? 0])} r={5} fill={s.color} className="ring" />}
             </g>;
@@ -138,14 +139,38 @@ export function Scatter({ dots, target }: { dots: Dot[]; target: number }) {
   );
 }
 
-export function Spark({ values }: { values: number[] }) {
+export function Spark({ values, color }: { values: number[]; color: string }) {
+  const id = useId();
   if (values.length < 2) return null;
   const lo = Math.min(0, ...values), hi = Math.max(...values, lo + 1);
-  const p = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - lo) / (hi - lo)) * 26}`).join(" L");
-  return <svg className="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden><path d={`M${p}`} vectorEffect="non-scaling-stroke" /></svg>;
+  const p = values.map((v, i) => `${(i / (values.length - 1)) * 100},${34 - ((v - lo) / (hi - lo)) * 30}`).join(" L");
+  return (
+    <svg className="spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden style={{ color }}>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".34" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+      <path d={`M0,36 L${p} L100,36Z`} fill={`url(#${id})`} /><path d={`M${p}`} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }
 
-export function HeroBars({ days }: { days: { date: string; value: number; tip: string }[] }) {
-  const hi = Math.max(1, ...days.map((d) => d.value)), lo = Math.min(0, ...days.map((d) => d.value)), span = hi - lo;
-  return <div className="hero-bars" role="img" aria-label="Profit per day">{days.map((d) => <span key={d.date} title={d.tip}><i className={d.value < 0 ? "down" : ""} style={{ height: `${Math.max(1.5, (Math.abs(d.value) / span) * 100)}%`, bottom: `${((d.value < 0 ? d.value - lo : -lo) / span) * 100}%` }} /></span>)}</div>;
+export interface HeroDay { date: string; value: number | null } // null = no orders entered for that day
+/** One slim bar per day across the whole card, with the day under the pointer written above. */
+export function HeroBars({ days, money, day }: { days: HeroDay[]; money(n: number): string; day(iso: string): string }) {
+  const [at, setAt] = useState<number | null>(null);
+  const vals = days.map((d) => d.value ?? 0), hi = Math.max(1, ...vals), lo = Math.min(0, ...vals), span = hi - lo;
+  const best = vals.indexOf(Math.max(...vals)), i = at !== null && at < days.length ? at : null, d = days[i ?? best];
+  const every = Math.max(1, Math.ceil(days.length / 6));
+  if (!d) return null;
+  return (
+    <div className="hero-chart">
+      <p className="hero-read"><span>{i === null ? "Best day" : day(d.date)}</span><b>{d.value === null ? "No orders" : money(d.value)}</b>{i === null && <span>{day(d.date)}</span>}</p>
+      <div className={`hero-bars ${days.length > 45 ? "many" : ""}`} role="img" tabIndex={0} aria-label={`Profit per day. Best day ${day(days[best].date)}, ${money(vals[best])}`}
+        onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - b.left) / b.width) * days.length)))); }}
+        onPointerDown={(e) => { const b = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - b.left) / b.width) * days.length)))); }}
+        onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
+        onKeyDown={(e) => { const m = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (m) { e.preventDefault(); setAt(Math.max(0, Math.min(days.length - 1, (i ?? best) + m))); } }}>
+        {days.map((x, n) => <span key={x.date} className={`${n === i ? "on" : ""} ${n === best && i === null ? "best" : ""}`}>{x.value !== null && x.value !== 0 && <i className={x.value < 0 ? "down" : ""} style={{ height: `${Math.max(4, (Math.abs(x.value) / span) * 100)}%`, bottom: `${((x.value < 0 ? x.value - lo : -lo) / span) * 100}%` }} />}</span>)}
+      </div>
+      <div className="hero-days" aria-hidden>{days.map((x, n) => <span key={x.date}>{n % every === 0 && n <= days.length - every / 2 ? day(x.date) : ""}</span>)}</div>
+    </div>
+  );
 }

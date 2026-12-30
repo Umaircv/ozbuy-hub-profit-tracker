@@ -1,6 +1,6 @@
-import { ArrowRight, Sparkles } from "lucide-react";
-import { useState } from "react";
-import { STAGES, aud, brief, daily, group, niceDate, pct, products, projection, settlement, totals } from "../../shared/analytics";
+import { ArrowRight, BadgeDollarSign, Percent, ReceiptText, Sparkles, Wallet } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { STAGES, aud, brief, daily, dayNum, fromDay, group, niceDate, pct, products, projection, settlement, totals } from "../../shared/analytics";
 import type { Stage } from "../../shared/types";
 import { BarList, HeroBars, Legend, SegBar, Spark, TrendChart } from "../components/charts";
 import { Card, Delta, OrderList, ToneTag } from "../components/ui";
@@ -23,11 +23,16 @@ export function Overview(v: View) {
   const tops = products(orders).slice(0, 7);
   const states = group(orders, (o) => o.state).slice(0, 8);
   const newest = [...orders].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.row - a.row).slice(0, 6);
-  const kpis: [string, string, number | null, "%" | "pts", number[], "up" | "none"][] = [
-    ["eBay sales", aud(t.sales), change(t.sales, before?.sales), "%", d.map((x) => x.sales), "up"],
-    ["Source cost", aud(t.cost), change(t.cost, before?.cost), "%", d.map((x) => x.cost), "none"],
-    ["Orders", t.orders.toLocaleString(), change(t.orders, before?.orders), "%", d.map((x) => x.orders), "up"],
-    ["Average ROI", pct(t.roi), before?.roi != null && t.roi !== null ? (t.roi - before.roi) * 100 : null, "pts", d.map((x) => (x.cost ? x.profit / x.cost : 0)), "up"],
+  // A whole month shows every one of its days, so an unfinished month doesn't bunch up on the left.
+  const byDay = new Map(d.filter((x) => x.orders).map((x) => [x.date, x.profit]));
+  const inMonth = v.wholePeriod && period?.month && d.every((x) => x.date.startsWith(period.month));
+  const [from, to] = inMonth ? [dayNum(`${period.month}-01`), dayNum(`${period.month}-01`) + new Date(Date.UTC(Number(period.month.slice(0, 4)), Number(period.month.slice(5)), 0)).getUTCDate() - 1] : d.length ? [dayNum(d[0].date), dayNum(d[d.length - 1].date)] : [0, -1];
+  const heroDays = Array.from({ length: to - from + 1 }, (_, i) => ({ date: fromDay(from + i), value: byDay.get(fromDay(from + i)) ?? null }));
+  const kpis: [string, string, number | null, "%" | "pts", number[], "up" | "none", typeof Wallet, string][] = [
+    ["eBay sales", aud(t.sales), change(t.sales, before?.sales), "%", d.map((x) => x.sales), "up", BadgeDollarSign, "var(--s1)"],
+    ["Source cost", aud(t.cost), change(t.cost, before?.cost), "%", d.map((x) => x.cost), "none", Wallet, "var(--s2)"],
+    ["Orders", t.orders.toLocaleString(), change(t.orders, before?.orders), "%", d.map((x) => x.orders), "up", ReceiptText, "var(--s4)"],
+    ["Average ROI", pct(t.roi), before?.roi != null && t.roi !== null ? (t.roi - before.roi) * 100 : null, "pts", d.map((x) => (x.cost ? x.profit / x.cost : 0)), "up", Percent, "var(--s3)"],
   ];
   return (
     <>
@@ -42,12 +47,12 @@ export function Overview(v: View) {
               {proj && <span>On pace for {aud(proj.projected, 0)}</span>}
             </div>
           </div>
-          <HeroBars days={d.map((x) => ({ date: x.date, value: x.profit, tip: `${niceDate(x.date)}: ${aud(x.profit)} profit` }))} />
+          <HeroBars days={heroDays} money={aud} day={(x) => niceDate(x)} />
           <div className="brief"><Sparkles size={16} aria-hidden /><p>{brief(orders, v.label, v.list)}</p><button onClick={() => v.ask("Give me a short briefing on this period: what went well, what didn't, and the 3 things to do next.")}>Ask AI <ArrowRight size={14} /></button></div>
         </section>
         <div className="kpis">
-          {kpis.map(([k, val, ch, unit, spark, good]) => (
-            <div className="kpi" key={k}><h3>{k}</h3><p>{val}</p><Delta value={ch} unit={unit} good={good} against={unit === "pts" ? `vs ${previous?.label.slice(0, 3)}` : against} /><Spark values={spark} /></div>
+          {kpis.map(([k, val, ch, unit, spark, good, Icon, color]) => (
+            <div className="kpi" key={k} style={{ "--c": color } as CSSProperties}><h3><i aria-hidden><Icon size={15} /></i>{k}</h3><p>{val}</p><Delta value={ch} unit={unit} good={good} against={unit === "pts" ? `vs ${previous?.label.slice(0, 3)}` : against} /><Spark values={spark} color={color} /></div>
           ))}
         </div>
       </div>
@@ -58,7 +63,7 @@ export function Overview(v: View) {
             <div className="scroll h-tall"><table className="mini"><thead><tr><th>Day</th><th>Orders</th><th>Sales</th><th>Cost</th><th>Profit</th></tr></thead><tbody>{[...d].reverse().map((x) => <tr key={x.date}><td>{niceDate(x.date)}</td><td>{x.orders}</td><td>{aud(x.sales)}</td><td>{aud(x.cost)}</td><td>{aud(x.profit)}</td></tr>)}</tbody></table></div>
           ) : (
             <><Legend items={[{ name: "Sales", color: "var(--s1)" }, { name: "Cost", color: "var(--s2)" }, { name: "Profit", color: "var(--s3)" }]} />
-              <TrendChart height={v.mobile ? 260 : 390} name="Sales, cost and profit per day" labels={d.map((x) => niceDate(x.date))} format={(n) => `$${n % 1 ? n.toFixed(2) : n}`}
+              <TrendChart height={v.mobile ? 240 : 310} name="Sales, cost and profit per day" labels={d.map((x) => niceDate(x.date))} format={(n) => `$${n % 1 ? n.toFixed(2) : n}`}
                 series={[{ name: "Sales", color: "var(--s1)", values: d.map((x) => x.sales) }, { name: "Cost", color: "var(--s2)", values: d.map((x) => x.cost) }, { name: "Profit", color: "var(--s3)", values: d.map((x) => x.profit), area: true }]} /></>
           )}
         </Card>

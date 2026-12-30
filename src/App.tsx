@@ -75,7 +75,7 @@ export function App() {
   const today = todayInSydney();
   const periods = data?.periods ?? [];
   const period = month === "all" ? undefined : periods.find((p) => p.id === month) ?? periods[periods.length - 1];
-  const photos = usePhotos(data, period ? [period.id] : periods.map((p) => p.id).reverse());
+  const photos = usePhotos(data, [...new Set([...(period ? [period.id] : []), ...periods.map((p) => p.id).reverse().slice(0, period ? 3 : undefined)])]); // nearby months lend pictures to orders without one
   const orders = useMemo(() => {
     if (!data) return [];
     const os = period ? data.orders.filter((o) => o.tab === period.id) : data.orders;
