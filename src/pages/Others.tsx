@@ -88,7 +88,7 @@ export function Customers(v: View) {
       <section className="world" aria-label="Where orders come from">
         {!flat && <Suspense fallback={<p className="globe-wait" role="status">Loading the globe</p>}><Globe states={states} spots={spots} picked={state} mobile={v.mobile} onPick={(s) => choose(s)} onFail={() => setFlat(true)} /></Suspense>}
         {flat && <p className="globe-wait">The 3D globe can't load in this browser.</p>}
-        <div className="w-facts"><h2>Where orders come from</h2><p>{flat ? "Pick a state to see its orders" : "Tap a state to see its orders"}</p><dl>{facts.map(([k, x, n]) => <div key={k}><dt>{k}</dt><dd>{x}</dd>{n && <span>{n}</span>}</div>)}</dl></div>
+        <div className="w-facts"><h2>Where orders come from</h2><p>{flat ? "Pick a state to see its orders" : "Tap a state to see its orders"}</p>{!flat && <p className="w-key"><i aria-hidden />Yellow bars show the areas buyers live in. Taller means more orders.</p>}<dl>{facts.map(([k, x, n]) => <div key={k}><dt>{k}</dt><dd>{x}</dd>{n && <span>{n}</span>}</div>)}</dl></div>
         <ul className="w-states">{states.map((s) => <li key={s.name}><button aria-pressed={state === s.name} title={s.tip} onClick={() => choose(s.name)}><b>{s.name}</b><span>{plural(s.orders, "order")}</span><i aria-hidden><i style={{ width: `${(s.orders / most) * 100}%` }} /></i><small>{aud(s.profit / s.orders)} profit each</small></button></li>)}</ul>
         {state && <button className="w-go" onClick={() => document.querySelector(".buyers")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>See {plural(pool.length, "order")} from {state}<ArrowDown size={15} aria-hidden /></button>}
       </section>

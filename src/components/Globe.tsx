@@ -151,11 +151,21 @@ export default function Globe(props: Props) {
       const p = down.get(e.pointerId);
       if (!p) { if (e.pointerType === "mouse") { const s = hit(e); c.style.cursor = s ? "pointer" : "grab"; if (s !== hover) { hover = s; paint(); } } return; }
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-      if (down.size === 2) { const [a, b] = [...down.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) goal.dist = T.MathUtils.clamp((goal.dist * pinch) / d, NEAR, FAR); pinch = d; wake(); return; }
+      if (down.size === 2) { const [a, b] = [...down.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) { intro = 1; goal.dist = T.MathUtils.clamp(R + ((goal.dist - R) * pinch) / d, NEAR, FAR); } pinch = d; wake(); return; }
       if (moved > 4) { intro = 1; const k = ((goal.dist - R) / h) * 0.42; goal.lon -= dx * k; goal.lat = T.MathUtils.clamp(goal.lat + dy * k, -75, 75); c.style.cursor = "grabbing"; wake(); }
     };
     const up = (e: PointerEvent) => { const tap = down.delete(e.pointerId) && moved <= 6 && e.type === "pointerup"; c.style.cursor = "grab"; if (tap) { const s = hit(e); if (s && live.current.states.some((x) => x.name === s && x.orders)) live.current.onPick(s); } };
     c.onpointerup = up; c.onpointercancel = up; c.onpointerleave = () => { if (hover) { hover = ""; paint(); } };
+    // The wheel zooms until it reaches the end, then scrolls the page as usual. A trackpad pinch arrives as ctrl + wheel.
+    const wheel = (e: WheelEvent) => {
+      const dy = e.deltaY * (e.deltaMode === 1 ? 32 : 1), to = T.MathUtils.clamp(R + (goal.dist - R) * Math.exp(T.MathUtils.clamp(dy, -120, 120) * (e.ctrlKey ? 0.012 : 0.0022)), NEAR, FAR);
+      if (Math.abs(to - goal.dist) < 0.5 && !e.ctrlKey) return;
+      e.preventDefault(); intro = 1; goal.dist = to; wake();
+    };
+    c.addEventListener("wheel", wheel, { passive: false });
+    // One finger may still scroll the page; two fingers belong to the globe.
+    const two = (e: TouchEvent) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+    c.addEventListener("touchstart", two, { passive: false }); c.addEventListener("touchmove", two, { passive: false });
     const lost = (e: Event) => { e.preventDefault(); live.current.onFail(); };
     c.addEventListener("webglcontextlost", lost);
 
