@@ -2,7 +2,7 @@ import { ArrowRight, BadgeDollarSign, Percent, ReceiptText, Sparkles, Wallet } f
 import { useState, type CSSProperties } from "react";
 import { STAGES, aud, brief, daily, dayNum, fromDay, group, niceDate, pct, products, projection, settlement, totals } from "../../shared/analytics";
 import type { Stage } from "../../shared/types";
-import { BarList, HeroBars, Legend, SegBar, Spark, TrendChart } from "../components/charts";
+import { BarList, HeroBars, Legend, Ring, Spark, TrendChart } from "../components/charts";
 import { Card, Delta, OrderList, ToneTag } from "../components/ui";
 import { Photo } from "../photos";
 import type { View } from "./ctx";
@@ -62,7 +62,7 @@ export function Overview(v: View) {
           {table ? (
             <div className="scroll h-tall"><table className="mini"><thead><tr><th>Day</th><th>Orders</th><th>Sales</th><th>Cost</th><th>Profit</th></tr></thead><tbody>{[...d].reverse().map((x) => <tr key={x.date}><td>{niceDate(x.date)}</td><td>{x.orders}</td><td>{aud(x.sales)}</td><td>{aud(x.cost)}</td><td>{aud(x.profit)}</td></tr>)}</tbody></table></div>
           ) : (
-            <><Legend items={[{ name: "Sales", color: "var(--s1)" }, { name: "Cost", color: "var(--s2)" }, { name: "Profit", color: "var(--s3)" }]} />
+            <><Legend items={[{ name: "Sales", color: "var(--s1)", total: aud(t.sales) }, { name: "Cost", color: "var(--s2)", total: aud(t.cost) }, { name: "Profit", color: "var(--s3)", total: aud(t.profit) }]} />
               <TrendChart height={v.mobile ? 240 : 310} name="Sales, cost and profit per day" labels={d.map((x) => niceDate(x.date))} format={(n) => `$${n % 1 ? n.toFixed(2) : n}`}
                 series={[{ name: "Sales", color: "var(--s1)", values: d.map((x) => x.sales) }, { name: "Cost", color: "var(--s2)", values: d.map((x) => x.cost) }, { name: "Profit", color: "var(--s3)", values: d.map((x) => x.profit), area: true }]} /></>
           )}
@@ -83,7 +83,7 @@ export function Overview(v: View) {
           <BarList short rows={states.map((s) => ({ name: s.name, value: s.orders, label: String(s.orders), tip: `${s.name}: ${s.orders} orders, ${aud(s.profit)} profit`, onClick: () => v.show(s.name, orders.filter((o) => o.state === s.name)) }))} />
         </Card>
         <Card title="Delivery status" note="From the Status and Supplier Order ID columns">
-          <SegBar parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], orders.filter((o) => o.stage === s)) }))} />
+          <Ring tall unit="orders" parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], orders.filter((o) => o.stage === s)) }))} />
         </Card>
       </div>
 

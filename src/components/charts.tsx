@@ -26,6 +26,15 @@ function Tip({ x, y, w, children }: { x: number; y: number; w: number; children:
   return <div className="tip" style={{ top: Math.max(0, y), ...(right ? { right: w - x + 12 } : { left: x + 12 }) }}>{children}</div>;
 }
 
+/** A soft curve through every point that never rises above or dips below the real values (monotone cubic). */
+function smooth(p: [number, number][]): string {
+  const n = p.length;
+  if (n < 3) return `M${p.map((q) => q.join()).join(" L")}`;
+  const m = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const t = p.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i])));
+  return `M${p[0].join()}` + p.slice(1).map((q, i) => { const h = (q[0] - p[i][0]) / 3; return ` C${p[i][0] + h},${p[i][1] + t[i] * h} ${q[0] - h},${q[1] - t[i + 1] * h} ${q.join()}`; }).join("");
+}
+
 export interface Series { name: string; color: string; values: number[]; area?: boolean }
 
 export function TrendChart({ labels, series, format, height = 260, name }: { labels: string[]; series: Series[]; format(n: number): string; height?: number; name: string }) {
@@ -50,11 +59,13 @@ export function TrendChart({ labels, series, format, height = 260, name }: { lab
           {ys.map((v) => <g key={v}><line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} className={v === 0 ? "axis" : "grid"} /><text x={L - 8} y={Y(v) + 4} textAnchor="end">{v < 0 ? "−" : ""}{format(Math.abs(v))}</text></g>)}
           {labels.map((l, i) => i % every === 0 && <text key={i} x={X(i)} y={height - 6} textAnchor={i === 0 ? "start" : X(i) > w - R - 22 ? "end" : "middle"}>{l}</text>)}
           {idx !== null && <line x1={X(idx)} x2={X(idx)} y1={T} y2={height - B} className="cross" />}
-          {series.map((s) => {
-            const pts = s.values.map((v, i) => `${X(i)},${Y(v)}`).join(" L");
+          {series.map((s, k) => {
+            const line = smooth(s.values.map((v, i) => [X(i), Y(v)])), id = `${fade}${k}`;
             return <g key={s.name}>
-              {s.area && <><defs><linearGradient id={fade} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity=".34" /><stop offset="1" stopColor={s.color} stopOpacity=".03" /></linearGradient></defs><path d={`M${X(0)},${Y(0)} L${pts} L${X(n - 1)},${Y(0)}Z`} fill={`url(#${fade})`} /></>}
-              <path d={`M${pts}`} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity={s.area ? 0.5 : 0.24} /><stop offset="1" stopColor={s.color} stopOpacity={s.area ? 0.08 : 0} /></linearGradient></defs>
+              <path d={`${line} L${X(n - 1)},${Y(0)} L${X(0)},${Y(0)}Z`} fill={`url(#${id})`} />
+              <path d={line} className="tube" stroke={s.color} />
+              <path d={line} className="tube-light" />
               {(idx !== null || n === 1) && <circle cx={X(idx ?? 0)} cy={Y(s.values[idx ?? 0])} r={5} fill={s.color} className="ring" />}
             </g>;
           })}
@@ -65,8 +76,8 @@ export function TrendChart({ labels, series, format, height = 260, name }: { lab
   );
 }
 
-export function Legend({ items }: { items: { name: string; color: string }[] }) {
-  return <div className="legend">{items.map((i) => <span key={i.name}><i style={{ background: i.color }} />{i.name}</span>)}</div>;
+export function Legend({ items }: { items: { name: string; color: string; total?: string }[] }) {
+  return <div className="legend">{items.map((i) => <span key={i.name}><i style={{ background: i.color }} />{i.name}{i.total && <b>{i.total}</b>}</span>)}</div>;
 }
 
 export interface Bar { name: string; value: number; label: string; tip: string; photo?: ReactNode; onClick?(): void }
@@ -77,23 +88,43 @@ export function BarList({ rows, short }: { rows: Bar[]; short?: boolean }) {
   return (
     <ul className={`bars ${short ? "short" : ""} ${rows[0]?.photo ? "with-photo" : ""}`}>
       {rows.map((r) => {
-        const inner = <>{r.photo}<span className="bar-name">{r.name}</span><span className="bar-track"><span className={`bar ${r.value < 0 ? "neg-bar" : ""}`} style={{ minWidth: r.value ? 2 : 0, width: `${(Math.abs(r.value) / span) * 100}%`, left: `${r.value < 0 ? zero - (Math.abs(r.value) / span) * 100 : zero}%` }} /></span><span className="bar-val">{r.label}</span></>;
+        const inner = <>{r.photo}<span className="bar-name">{r.name}</span><span className={`bar-track ${min < 0 ? "open" : ""}`}><span className={`bar ${r.value < 0 ? "neg-bar" : ""}`} style={{ minWidth: r.value ? 8 : 0, width: `${(Math.abs(r.value) / span) * 100}%`, left: `${r.value < 0 ? zero - (Math.abs(r.value) / span) * 100 : zero}%` }} /></span><span className="bar-val">{r.label}</span></>;
         return <li key={r.name} title={r.tip}>{r.onClick ? <button onClick={r.onClick}>{inner}</button> : <div>{inner}</div>}</li>;
       })}
     </ul>
   );
 }
 
-export function SegBar({ parts }: { parts: { name: string; value: number; color: string; onClick?(): void }[] }) {
-  const total = parts.reduce((a, p) => a + p.value, 0) || 1, live = parts.filter((p) => p.value > 0);
+/** A shaded ring with the total inside. Pointing at a slice or its row shows that slice's number in the middle. */
+export function Ring({ parts, unit, tall }: { parts: { name: string; value: number; color: string; onClick?(): void }[]; unit: string; tall?: boolean }) {
+  const [on, setOn] = useState<string | null>(null);
+  const id = useId();
+  const live = parts.filter((p) => p.value > 0), total = live.reduce((a, p) => a + p.value, 0) || 1, R = 74, C = 2 * Math.PI * R, gap = live.length > 1 ? 3 : 0;
+  // Slices too thin to see get a sliver; the numbers beside the ring stay exact.
+  const min = 5 + gap, big = live.filter((p) => (p.value / total) * C > min), room = C - (live.length - big.length) * min, sum = big.reduce((a, p) => a + p.value, 0) || 1;
+  let from = 0;
+  const arcs = live.map((p) => { const len = big.includes(p) ? (p.value / sum) * room : min, a = { ...p, from, len: Math.max(1, len - gap) }; from += len; return a; });
+  const share = (n: number) => { const x = (n / total) * 100; return x < 1 ? "<1%" : x > 99 && x < 100 ? ">99%" : `${Math.round(x)}%`; };
+  const hit = live.find((p) => p.name === on);
   return (
-    <>
-      <div className="seg" aria-hidden>{live.map((p) => <span key={p.name} title={`${p.name}: ${p.value}`} style={{ flexGrow: p.value, background: p.color }} />)}</div>
+    <div className={`ring-wrap ${tall ? "tall" : ""}`} onPointerLeave={() => setOn(null)}>
+      <div className="donut" aria-hidden>
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <radialGradient id={id} gradientUnits="userSpaceOnUse" cx="100" cy="100" r="88"><stop offset=".68" stopColor="#000" stopOpacity=".34" /><stop offset=".77" stopColor="#000" stopOpacity="0" /><stop offset=".87" stopColor="#fff" stopOpacity=".42" /><stop offset=".93" stopColor="#fff" stopOpacity=".06" /><stop offset="1" stopColor="#000" stopOpacity=".26" /></radialGradient>
+            <linearGradient id={`${id}l`} x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".26" /></linearGradient>
+          </defs>
+          <circle className="donut-bed" cx="100" cy="100" r={R} />
+          <g className="donut-arcs">{arcs.map((a) => { const o = { cx: 100, cy: 100, r: R, strokeDasharray: `${a.len} ${C - a.len}`, strokeDashoffset: -a.from };
+            return <g key={a.name} className={on && on !== a.name ? "dim" : ""} onPointerEnter={() => setOn(a.name)} onClick={a.onClick}><circle {...o} stroke={a.color} /><circle {...o} stroke={`url(#${id})`} /><circle {...o} stroke={`url(#${id}l)`} /></g>; })}</g>
+        </svg>
+        <p><b>{(hit?.value ?? live.reduce((a, p) => a + p.value, 0)).toLocaleString()}</b><span>{hit?.name ?? unit}</span></p>
+      </div>
       <ul className="seg-list">{live.map((p) => {
-        const inner = <><i style={{ background: p.color }} /><span>{p.name}</span><b>{p.value}</b><em>{Math.round((p.value / total) * 100)}%</em></>;
-        return <li key={p.name}>{p.onClick ? <button onClick={p.onClick}>{inner}</button> : <div>{inner}</div>}</li>;
+        const inner = <><i style={{ background: p.color }} /><span>{p.name}</span><b>{p.value}</b><em>{share(p.value)}</em></>, h = { onPointerEnter: () => setOn(p.name), onFocus: () => setOn(p.name), onBlur: () => setOn(null) };
+        return <li key={p.name}>{p.onClick ? <button onClick={p.onClick} {...h}>{inner}</button> : <div {...h}>{inner}</div>}</li>;
       })}</ul>
-    </>
+    </div>
   );
 }
 

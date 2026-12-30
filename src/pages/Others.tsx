@@ -1,7 +1,7 @@
 import { LayoutGrid, Rows3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, weekdayOf, type Tone } from "../../shared/analytics";
-import { BarList, Heatmap, Scatter, SegBar } from "../components/charts";
+import { BarList, Heatmap, Ring, Scatter } from "../components/charts";
 import { Card, Empty, InsightCard, OrderList, StagePill } from "../components/ui";
 import { Photo } from "../photos";
 import type { View } from "./ctx";
@@ -62,7 +62,7 @@ export function Fulfilment(v: View) {
   return (
     <>
       <div className="grid-3">
-        <Card title="Delivery status"><SegBar parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: v.orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], v.orders.filter((o) => o.stage === s)) }))} /></Card>
+        <Card title="Delivery status"><Ring unit="orders" parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: v.orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], v.orders.filter((o) => o.stage === s)) }))} /></Card>
         <Card title="How long open orders have waited" note="Orders not marked delivered, refunded or cancelled"><BarList rows={buckets.map(([name, f]) => { const l = open.filter((o) => age(o.date) !== null && f(age(o.date)!)); return { name, value: l.length, label: String(l.length), tip: `${name}: ${l.length} orders`, onClick: () => v.show(`Open ${name.toLowerCase()}`, l) }; })} /></Card>
         <Card title="Blank cells in the sheet" note="Orders missing each detail"><BarList rows={gaps.map(([name, l]) => ({ name, value: l.length, label: String(l.length), tip: `${name}: ${l.length} orders`, onClick: () => v.show(name, l) }))} /></Card>
       </div>
