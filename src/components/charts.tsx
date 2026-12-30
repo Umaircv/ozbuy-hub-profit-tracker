@@ -80,25 +80,23 @@ export function Legend({ items }: { items: { name: string; color: string; total?
   return <div className="legend">{items.map((i) => <span key={i.name}><i style={{ background: i.color }} />{i.name}{i.total && <b>{i.total}</b>}</span>)}</div>;
 }
 
-export interface Bar { name: string; value: number; label: string; tip: string; photo?: ReactNode; onClick?(): void }
-/** Ranked bars. Negative values grow left from the same zero line. */
-export function BarList({ rows, short }: { rows: Bar[]; short?: boolean }) {
-  const max = Math.max(0, ...rows.map((r) => r.value)), min = Math.min(0, ...rows.map((r) => r.value)), span = max - min || 1;
-  const zero = (-min / span) * 100;
+export interface Bar { name: string; value: number; label: string; tip: string; photo?: ReactNode; onClick?(): void; sub?: string }
+/** Rows with a soft flat fill behind the text: the wider the fill, the bigger the number. */
+export function BarList({ rows }: { rows: Bar[] }) {
+  const max = Math.max(0, ...rows.map((r) => Math.abs(r.value))) || 1;
   return (
-    <ul className={`bars ${short ? "short" : ""} ${rows[0]?.photo ? "with-photo" : ""}`}>
+    <ul className={`bars ${rows[0]?.photo ? "with-photo" : ""}`}>
       {rows.map((r) => {
-        const inner = <>{r.photo}<span className="bar-name">{r.name}</span><span className={`bar-track ${min < 0 ? "open" : ""}`}><span className={`bar ${r.value < 0 ? "neg-bar" : ""}`} style={{ minWidth: r.value ? 8 : 0, width: `${(Math.abs(r.value) / span) * 100}%`, left: `${r.value < 0 ? zero - (Math.abs(r.value) / span) * 100 : zero}%` }} /></span><span className="bar-val">{r.label}</span></>;
+        const inner = <><i className={`fill ${r.value < 0 ? "loss" : ""}`} aria-hidden hidden={!r.value} style={{ width: `${(Math.abs(r.value) / max) * 100}%` }} />{r.photo}<span className="bar-name"><span>{r.name}</span>{r.photo && r.sub && <small>{r.sub}</small>}</span>{!r.photo && r.sub && <small className="bar-sub">{r.sub}</small>}<span className={`bar-val ${r.value < 0 ? "neg" : ""}`}>{r.label}</span></>;
         return <li key={r.name} title={r.tip}>{r.onClick ? <button onClick={r.onClick}>{inner}</button> : <div>{inner}</div>}</li>;
       })}
     </ul>
   );
 }
 
-/** A shaded ring with the total inside. Pointing at a slice or its row shows that slice's number in the middle. */
+/** A flat ring with the total inside. Pointing at a slice or its row shows that slice's number in the middle. */
 export function Ring({ parts, unit, tall }: { parts: { name: string; value: number; color: string; onClick?(): void }[]; unit: string; tall?: boolean }) {
   const [on, setOn] = useState<string | null>(null);
-  const id = useId();
   const live = parts.filter((p) => p.value > 0), total = live.reduce((a, p) => a + p.value, 0) || 1, R = 74, C = 2 * Math.PI * R, gap = live.length > 1 ? 3 : 0;
   // Slices too thin to see get a sliver; the numbers beside the ring stay exact.
   const min = 5 + gap, big = live.filter((p) => (p.value / total) * C > min), room = C - (live.length - big.length) * min, sum = big.reduce((a, p) => a + p.value, 0) || 1;
@@ -110,13 +108,9 @@ export function Ring({ parts, unit, tall }: { parts: { name: string; value: numb
     <div className={`ring-wrap ${tall ? "tall" : ""}`} onPointerLeave={() => setOn(null)}>
       <div className="donut" aria-hidden>
         <svg viewBox="0 0 200 200">
-          <defs>
-            <radialGradient id={id} gradientUnits="userSpaceOnUse" cx="100" cy="100" r="88"><stop offset=".68" stopColor="#000" stopOpacity=".34" /><stop offset=".77" stopColor="#000" stopOpacity="0" /><stop offset=".87" stopColor="#fff" stopOpacity=".42" /><stop offset=".93" stopColor="#fff" stopOpacity=".06" /><stop offset="1" stopColor="#000" stopOpacity=".26" /></radialGradient>
-            <linearGradient id={`${id}l`} x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".26" /></linearGradient>
-          </defs>
           <circle className="donut-bed" cx="100" cy="100" r={R} />
           <g className="donut-arcs">{arcs.map((a) => { const o = { cx: 100, cy: 100, r: R, strokeDasharray: `${a.len} ${C - a.len}`, strokeDashoffset: -a.from };
-            return <g key={a.name} className={on && on !== a.name ? "dim" : ""} onPointerEnter={() => setOn(a.name)} onClick={a.onClick}><circle {...o} stroke={a.color} /><circle {...o} stroke={`url(#${id})`} /><circle {...o} stroke={`url(#${id}l)`} /></g>; })}</g>
+            return <g key={a.name} className={on && on !== a.name ? "dim" : ""} onPointerEnter={() => setOn(a.name)} onClick={a.onClick}><circle {...o} stroke={a.color} /></g>; })}</g>
         </svg>
         <p><b>{(hit?.value ?? live.reduce((a, p) => a + p.value, 0)).toLocaleString()}</b><span>{hit?.name ?? unit}</span></p>
       </div>

@@ -169,7 +169,7 @@ export function Insights(v: View) {
       <header><i aria-hidden><ChartColumn size={16} /></i><h2>Your selling patterns</h2><p>When orders come in, which prices pay, and what a price rise could do.</p></header>
       <div className="grid-3">
         <Card title="When orders come in" note="Orders per day, one column per week"><Heatmap days={d.map((x) => ({ date: x.date, value: x.orders, row: weekdayOf(x.date), col: Math.floor((dayNum(x.date) - base) / 7), tip: `${niceDate(x.date)}: ${plural(x.orders, "order")}, ${aud(x.profit)} profit` }))} /></Card>
-        <Card title="Return by price band" note="Average ROI by eBay price"><BarList short rows={priceBands(v.orders).filter((b) => b.orders).map((b) => ({ name: b.name, value: b.roi ?? 0, label: pct(b.roi), tip: `${b.name}: ${b.orders} orders, ${aud(b.profit)} profit` }))} /></Card>
+        <Card title="Return by price band" note="Average ROI by eBay price"><BarList rows={priceBands(v.orders).filter((b) => b.orders).map((b) => ({ name: b.name, value: b.roi ?? 0, label: pct(b.roi), tip: `${b.name}: ${b.orders} orders, ${aud(b.profit)} profit` }))} /></Card>
         <Card title="What if you raised thin prices?" note={`${plural(thin.length, "order")} under ${TARGET_ROI * 100}% ROI made ${aud(tt.profit)}`}>
           <div className="sim">
             <label>Raise price by <b>{raise}%</b><input type="range" min={0} max={30} value={raise} onChange={(e) => setRaise(Number(e.target.value))} /></label>

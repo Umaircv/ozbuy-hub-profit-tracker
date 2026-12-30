@@ -1,6 +1,6 @@
 import { ArrowRight, BadgeDollarSign, Percent, ReceiptText, Sparkles, Wallet } from "lucide-react";
 import { useState, type CSSProperties } from "react";
-import { STAGES, aud, brief, daily, dayNum, fromDay, group, niceDate, pct, products, projection, settlement, totals } from "../../shared/analytics";
+import { STAGES, aud, brief, daily, dayNum, fromDay, group, niceDate, pct, products, projection, settlement, totals, plural } from "../../shared/analytics";
 import type { Stage } from "../../shared/types";
 import { BarList, HeroBars, Legend, Ring, Spark, TrendChart } from "../components/charts";
 import { Card, Delta, OrderList, ToneTag } from "../components/ui";
@@ -77,10 +77,10 @@ export function Overview(v: View) {
 
       <div className="grid-3">
         <Card title="Most profitable products" note="Profit, AUD">
-          <BarList rows={tops.map((p) => ({ name: p.name, value: p.profit, label: aud(p.profit), photo: <Photo o={orders.find((o) => o.key === p.keys[0])} />, tip: `${p.name}: ${p.orders} orders, ${pct(p.roi)} ROI`, onClick: () => v.openProduct(p.name) }))} />
+          <BarList rows={tops.map((p) => ({ name: p.name, value: p.profit, label: aud(p.profit), sub: `${plural(p.orders, "order")}, ${pct(p.roi, 0)} ROI`, photo: <Photo o={orders.find((o) => o.key === p.keys[0])} />, tip: `${p.name}: ${p.orders} orders, ${pct(p.roi)} ROI`, onClick: () => v.openProduct(p.name) }))} />
         </Card>
         <Card title="Where orders go" note="Orders by state">
-          <BarList short rows={states.map((s) => ({ name: s.name, value: s.orders, label: String(s.orders), tip: `${s.name}: ${s.orders} orders, ${aud(s.profit)} profit`, onClick: () => v.show(s.name, orders.filter((o) => o.state === s.name)) }))} />
+          <BarList rows={states.map((s) => ({ name: s.name, value: s.orders, label: String(s.orders), sub: s.orders / orders.length < 0.01 ? "<1%" : pct(s.orders / orders.length, 0), tip: `${s.name}: ${s.orders} orders, ${aud(s.profit)} profit`, onClick: () => v.show(s.name, orders.filter((o) => o.state === s.name)) }))} />
         </Card>
         <Card title="Delivery status" note="From the Status and Supplier Order ID columns">
           <Ring tall unit="orders" parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], orders.filter((o) => o.stage === s)) }))} />
