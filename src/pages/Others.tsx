@@ -1,11 +1,13 @@
-import { ArrowDown, ChartColumn, CircleAlert, FlaskConical, LayoutGrid, ListChecks, Rocket, Rows3, Tag, ThumbsUp, TrendingUp, Wrench, X } from "lucide-react";
+import { ArrowDown, ChartColumn, CircleAlert, CircleCheck, ExternalLink, FlaskConical, LayoutGrid, ListChecks, PackageCheck, Rocket, Rows3, ShoppingCart, Tag, ThumbsUp, TrendingUp, Truck, Wrench, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Spot } from "../components/Globe";
 import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, postcodeOf, priceBands, products, totals, verdict, weekdayOf, type Insight, type Tone, type Verdict } from "../../shared/analytics";
-import { BarList, Heatmap, Ring } from "../components/charts";
-import { Card, Empty, InsightCard, InsightRow, OrderList, StagePill } from "../components/ui";
+import { BarList, Heatmap } from "../components/charts";
+import { Card, Empty, InsightCard, InsightRow, OrderList } from "../components/ui";
 import { Photo } from "../photos";
 import { ASK_AI, type View } from "./ctx";
+import { trackingNumbers } from "../../shared/supplier";
+import type { Order, Stage } from "../../shared/types";
 import { STAGE_COLOR, STAGE_ORDER } from "./Overview";
 
 const GROUPS: { id: Verdict; name: string; why: string; todo: string; Icon: typeof Tag; color: string }[] = [
@@ -110,25 +112,71 @@ export function Customers(v: View) {
   );
 }
 
+const STEPS: { id: Stage; todo: string; Icon: typeof Tag }[] = [
+  { id: "to_order", todo: "Place with a supplier", Icon: ShoppingCart },
+  { id: "placed", todo: "Update Status in the sheet", Icon: PackageCheck },
+  { id: "transit", todo: "Check the parcel is moving", Icon: Truck },
+  { id: "delivered", todo: "Nothing left to do", Icon: CircleCheck },
+];
+const WAITS: [string, number, number][] = [["Up to 7 days", 0, 7], ["8 to 14 days", 8, 14], ["15 to 21 days", 15, 21], ["22 to 30 days", 22, 30], ["Over 30 days", 31, Infinity]];
+
 export function Fulfilment(v: View) {
-  const age = (d: string | null) => (d ? dayNum(v.today) - dayNum(d) : null);
-  const open = v.orders.filter((o) => ["to_order", "placed", "transit"].includes(o.stage));
-  const buckets: [string, (n: number) => boolean][] = [["Up to 7 days", (n) => n <= 7], ["8 to 14 days", (n) => n > 7 && n <= 14], ["15 to 21 days", (n) => n > 14 && n <= 21], ["22 to 30 days", (n) => n > 21 && n <= 30], ["Over 30 days", (n) => n > 30]];
-  const queue = [...open].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || (a.date ?? "9").localeCompare(b.date ?? "9"));
-  const gaps: [string, typeof open][] = [["No supplier order ID", v.orders.filter((o) => !o.supplierOrderId)], ["No supplier link", v.orders.filter((o) => !o.supplierLink)], ["No status", v.orders.filter((o) => !o.status)], ["No tracking number", v.orders.filter((o) => !o.tracking)], ["No estimated delivery", v.orders.filter((o) => !o.eta)]];
+  const [step, setStep] = useState<Stage | "">("");
+  const [wait, setWait] = useState("");
+  const [q, setQ] = useState("");
+  const page = v.mobile ? 12 : 40;
+  const [shown, setShown] = useState(page);
+  const age = (o: Order) => (o.date ? Math.max(0, dayNum(v.today) - dayNum(o.date)) : null);
+  const isOpen = (o: Order) => o.stage === "to_order" || o.stage === "placed" || o.stage === "transit";
+  const open = v.orders.filter(isOpen), at = (s: Stage) => v.orders.filter((o) => o.stage === s), total = v.orders.length || 1;
+  const waiting = ([, lo, hi]: (typeof WAITS)[0], l: Order[]) => l.filter((o) => { const n = age(o); return n !== null && n >= lo && n <= hi; });
+  const share = (n: number) => (n && n / total < 0.01 ? "<1%" : pct(n / total, 0));
+
+  const base = step ? at(step) : open, range = WAITS.find(([n]) => n === wait), words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = (range ? waiting(range, base) : base).filter((o) => words.every((w) => `${o.title} ${o.orderId} ${o.customer} ${o.supplierOrderId} ${o.tracking}`.toLowerCase().includes(w)))
+    .sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || (a.date ?? "9").localeCompare(b.date ?? "9"));
+  const reset = () => setShown(page);
+  const pickStep = (s: Stage) => { setStep(step === s ? "" : s); setWait(""); reset(); };
+  const pickWait = (n: string) => { setWait(wait === n ? "" : n); if (step && !["to_order", "placed", "transit"].includes(step)) setStep(""); reset(); };
+  const gaps: [string, Order[]][] = [["Supplier order ID", v.orders.filter((o) => !o.supplierOrderId)], ["Supplier link", v.orders.filter((o) => !o.supplierLink)], ["Status", v.orders.filter((o) => !o.status)], ["Tracking number", v.orders.filter((o) => !o.tracking)], ["Estimated delivery", v.orders.filter((o) => !o.eta)]];
+  const ended = (["refunded", "cancelled"] as Stage[]).filter((s) => at(s).length);
+
+  const days = (o: Order) => { const n = age(o); return !isOpen(o) ? <span className="muted">–</span> : n === null ? <span className="muted">No date</span> : <span className={`wait ${n > 30 ? "late" : n > 14 ? "slow" : ""}`}><b>{plural(n, "day")}</b><i aria-hidden><i style={{ width: `${Math.min(100, (n / 45) * 100)}%` }} /></i></span>; };
+  const act = (o: Order) => {
+    const t = trackingNumbers(o), [href, name, Icon] = t.length ? [`https://t.17track.net/en#nums=${t.join(",")}`, "Track", Truck] as const : o.supplierLink.startsWith("http") ? [o.supplierLink, "Supplier", ExternalLink] as const : ["", "", Truck] as const;
+    return href ? <a className="act" href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><Icon size={14} aria-hidden />{name}</a> : <span className="muted small">No link</span>;
+  };
   return (
     <>
-      <div className="grid-3">
-        <Card title="Delivery status"><Ring unit="orders" parts={STAGE_ORDER.map((s) => ({ name: STAGES[s], color: STAGE_COLOR[s], value: v.orders.filter((o) => o.stage === s).length, onClick: () => v.show(STAGES[s], v.orders.filter((o) => o.stage === s)) }))} /></Card>
-        <Card title="How long open orders have waited" note="Orders not marked delivered, refunded or cancelled"><BarList rows={buckets.map(([name, f]) => { const l = open.filter((o) => age(o.date) !== null && f(age(o.date)!)); return { name, value: l.length, label: String(l.length), tip: `${name}: ${l.length} orders`, onClick: () => v.show(`Open ${name.toLowerCase()}`, l) }; })} /></Card>
-        <Card title="Blank cells in the sheet" note="Orders missing each detail"><BarList rows={gaps.map(([name, l]) => ({ name, value: l.length, label: String(l.length), tip: `${name}: ${l.length} orders`, onClick: () => v.show(name, l) }))} /></Card>
+      <section className="flow" aria-label="Where every order is">
+        {STEPS.map(({ id, todo, Icon }) => { const l = at(id), old = Math.max(-1, ...l.map((o) => age(o) ?? -1)); return (
+          <button key={id} style={{ "--c": STAGE_COLOR[id] } as CSSProperties} aria-pressed={step === id} disabled={!l.length} onClick={() => pickStep(id)}>
+            <span className="f-top"><i aria-hidden><Icon size={18} /></i><span>{STAGES[id]}</span></span>
+            <span className="f-num"><b>{l.length}</b><small>{share(l.length)} of orders</small></span>
+            <span className="f-bar" aria-hidden><i hidden={!l.length} style={{ width: `${(l.length / total) * 100}%` }} /></span>
+            <span className="f-sub"><span>{l.length ? todo : "None right now"}</span>{id !== "delivered" && old >= 0 && <span>Oldest {plural(old, "day")}</span>}</span>
+          </button>); })}
+      </section>
+      <div className="desk">
+        <section className="card orders buyers queue">
+          <div className="card-head"><div><h2>{step ? STAGES[step] : "Work queue"}{range && `, ${wait.toLowerCase()}`}</h2><p>{plural(list.length, "order")}{step ? ", longest waiting first" : ": unplaced first, then the longest waiting"}</p></div>
+            {(step || wait) && <button className="chip" onClick={() => { setStep(""); setWait(""); reset(); }}>Show all open<X size={14} aria-hidden /></button>}
+            <div className="toolbar tight"><input type="search" aria-label="Search the queue" placeholder="Search product, ID, buyer" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} /></div>
+          </div>
+          {!list.length ? <Empty title={q ? "No orders match" : "All clear"}>{q ? "Try another word." : "Nothing is waiting here."}</Empty> : v.mobile ? <OrderList orders={list.slice(0, shown)} changed={v.changed} onOpen={v.open} side={(o) => days(o)} /> :
+            <div className="scroll table-wrap"><table className="big-table"><colgroup><col /><col style={{ width: 172 }} /><col style={{ width: 116 }} /><col className="c-sup" style={{ width: 170 }} /><col style={{ width: 132 }} /></colgroup><thead><tr><th>Order</th><th>Status</th><th>Waiting</th><th className="c-sup">Supplier order ID</th><th>Open</th></tr></thead>
+              <tbody>{list.slice(0, shown).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && v.open(o)}>
+                <td><span className="prod"><Photo o={o} /><span className="two"><span className="title-cell" title={o.title}>{o.title}</span><small>{o.orderId}{o.customer && `, ${o.customer}`}</small></span></span></td>
+                <td><span className="two"><span className={`dot-status s-${o.stage}`}><i aria-hidden />{STAGES[o.stage]}</span>{(o.tracking || o.eta) && <small className="clip" title={`${o.tracking} ${o.eta}`.trim()}>{o.tracking || o.eta}</small>}</span></td>
+                <td>{days(o)}</td><td className="c-sup">{o.supplierOrderId || <span className="gap">Missing</span>}</td><td className="c-act">{act(o)}</td></tr>)}</tbody></table></div>}
+          {list.length > shown && <button className="more" onClick={() => setShown(shown + 40)}>{list.length - shown > 40 ? `Show 40 more of ${list.length - shown}` : `Show the last ${list.length - shown}`}</button>}
+        </section>
+        <aside>
+          <Card title="Time waiting" note="Open orders. Pick a row to filter the list."><ul className="waits">{WAITS.map((w, i) => { const n = waiting(w, open).length; return <li key={w[0]}><button aria-pressed={wait === w[0]} disabled={!n} onClick={() => pickWait(w[0])}><i className={i > 3 ? "late" : i > 1 ? "slow" : ""} aria-hidden /><span>{w[0]}</span><b>{n}</b></button></li>; })}</ul></Card>
+          <Card title="Blank cells in the sheet" note="Fill these in to make this page more useful"><BarList rows={gaps.map(([name, l]) => ({ name, value: l.length, label: String(l.length), tip: `${name} is blank on ${plural(l.length, "order")}`, onClick: l.length ? () => v.show(`No ${name.toLowerCase()}`, l) : undefined }))} /></Card>
+          {ended.length > 0 && <Card title="Ended without a delivery"><ul className="waits">{ended.map((s) => <li key={s}><button aria-pressed={step === s} onClick={() => pickStep(s)}><i style={{ background: STAGE_COLOR[s] }} aria-hidden /><span>{STAGES[s]}</span><b>{at(s).length}</b></button></li>)}</ul></Card>}
+        </aside>
       </div>
-      <Card title="Work queue" note="Unplaced orders first, then the longest waiting">
-        {!queue.length ? <Empty title="Everything is delivered">Nothing is waiting in this view.</Empty> : v.mobile ? <OrderList orders={queue.slice(0, 40)} changed={v.changed} onOpen={v.open} side={(o) => <><b>{age(o.date) ?? "–"}</b><small>{age(o.date) === 1 ? "day" : "days"}</small></>} /> :
-          <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Status</th><th>Product</th><th>Order ID</th><th className="num">Waiting</th><th>Supplier order ID</th><th>Tracking</th></tr></thead>
-            <tbody>{queue.slice(0, 60).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && v.open(o)}><td><StagePill stage={o.stage} /></td><td><span className="prod"><Photo o={o} /><span className="title-cell" title={o.title}>{o.title}</span></span></td><td className="mono">{o.orderId}</td><td className="num">{age(o.date) === null ? "No date" : plural(age(o.date)!, "day")}</td><td className="mono">{o.supplierOrderId || <span className="gap">Missing</span>}</td><td className="mono"><span className="clip">{o.tracking || "–"}</span></td></tr>)}</tbody></table></div>}
-        {queue.length > (v.mobile ? 40 : 60) && <button className="more" onClick={() => v.show("Open orders", queue)}>See all {queue.length}</button>}
-      </Card>
     </>
   );
 }
