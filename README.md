@@ -31,7 +31,7 @@ Until `GOOGLE_SERVICE_ACCOUNT` is set, it reads the sheet through its public lin
 
 ## How it reads the sheet
 
-- Any tab with "eBay Title" and "Order ID" headings is treated as a month. The month comes from the order dates, so a new tab appears by itself, whatever its name.
+- Any tab with "eBay Title" and "Order ID" headings is treated as a month. Each order counts in the month of its own date, even when it sits in another month's tab. New tabs appear by themselves, whatever their name.
 - Columns are found by heading, so they can move.
 - Profit is always eBay price minus source price. Profit cells that disagree are flagged.
 - Fees typed as a label and number to the right of the table (such as "Ebay membership 20.00") are taken off in "After fees".

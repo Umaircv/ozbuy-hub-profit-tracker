@@ -41,12 +41,12 @@ const TOOL: OpenAI.Chat.Completions.ChatCompletionTool = {
 export function queryOrders(d: Dataset, a: Record<string, unknown>) {
   const str = (k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
   const num = (k: string) => (typeof a[k] === "number" ? (a[k] as number) : null);
-  const tab = d.periods.find((p) => p.label.toLowerCase() === str("month").toLowerCase())?.id;
-  if (str("month") && !tab) return { error: `No month called ${str("month")}`, months: d.periods.map((p) => p.label) };
+  const month = d.periods.find((p) => p.label.toLowerCase() === str("month").toLowerCase())?.id;
+  if (str("month") && !month) return { error: `No month called ${str("month")}`, months: d.periods.map((p) => p.label) };
   const words = str("product").toLowerCase().split(/\s+/).filter(Boolean);
   const max = num("max_roi_percent"), min = num("min_roi_percent");
   const os = d.orders.filter((o) =>
-    (!tab || o.tab === tab) && words.every((w) => o.title.toLowerCase().includes(w)) &&
+    (!month || o.period === month) && words.every((w) => o.title.toLowerCase().includes(w)) &&
     (!str("state") || o.state === str("state").toUpperCase()) && (!str("stage") || STAGES[o.stage] === str("stage")) &&
     (!str("from") || (o.date ?? "") >= str("from")) && (!str("to") || (o.date !== null && o.date <= str("to"))) &&
     (max === null || (o.roi !== null && o.roi * 100 <= max)) && (min === null || (o.roi !== null && o.roi * 100 >= min)) &&

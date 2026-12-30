@@ -23,7 +23,7 @@ export function usePhotos(data: Dataset | null, tabs: string[]): Photos {
       setMaps((m) => ({ ...m, [tab]: how === "new" ? { ...map, ...m[tab] } : map }));
     } catch { /* the next round tries again */ }
   }, []);
-  const want = tabs.join("\n"), newest = data?.periods[data.periods.length - 1]?.id;
+  const want = tabs.join("\n"), newest = data?.periods.at(-1)?.tabs.at(-1);
   useEffect(() => { for (const t of want ? want.split("\n") : []) if (!loaded.current.has(t)) void load(t, "all"); }, [want, load]);
   useEffect(() => { if (newest && loaded.current.has(newest)) void load(newest, "new"); }, [data, newest, load]);
   useEffect(() => {

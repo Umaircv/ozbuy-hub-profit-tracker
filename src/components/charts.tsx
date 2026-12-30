@@ -158,7 +158,7 @@ export function HeroBars({ days, money, day }: { days: HeroDay[]; money(n: numbe
   const [at, setAt] = useState<number | null>(null);
   const vals = days.map((d) => d.value ?? 0), hi = Math.max(1, ...vals), lo = Math.min(0, ...vals), span = hi - lo;
   const best = vals.indexOf(Math.max(...vals)), i = at !== null && at < days.length ? at : null, d = days[i ?? best];
-  const every = Math.max(1, Math.ceil(days.length / 6));
+  const every = days.length <= 7 ? 1 : Math.ceil(days.length / (days.length > 45 ? 4 : 6));
   if (!d) return null;
   return (
     <div className="hero-chart">
@@ -170,7 +170,7 @@ export function HeroBars({ days, money, day }: { days: HeroDay[]; money(n: numbe
         onKeyDown={(e) => { const m = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (m) { e.preventDefault(); setAt(Math.max(0, Math.min(days.length - 1, (i ?? best) + m))); } }}>
         {days.map((x, n) => <span key={x.date} className={`${n === i ? "on" : ""} ${n === best && i === null ? "best" : ""}`}>{x.value !== null && x.value !== 0 && <i className={x.value < 0 ? "down" : ""} style={{ height: `${Math.max(4, (Math.abs(x.value) / span) * 100)}%`, bottom: `${((x.value < 0 ? x.value - lo : -lo) / span) * 100}%` }} />}</span>)}
       </div>
-      <div className="hero-days" aria-hidden>{days.map((x, n) => <span key={x.date}>{n % every === 0 && n <= days.length - every / 2 ? day(x.date) : ""}</span>)}</div>
+      <div className={`hero-days ${days.length <= 14 ? "few" : ""}`} aria-hidden>{days.map((x, n) => <span key={x.date}>{n % every === 0 && n <= days.length - every / 2 ? day(x.date) : ""}</span>)}</div>
     </div>
   );
 }

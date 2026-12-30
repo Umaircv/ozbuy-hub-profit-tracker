@@ -205,3 +205,10 @@ select { appearance: none; -webkit-appearance: none; padding: 0 32px 0 13px; bac
 
 /* Wide screens: every row on the Overview page shares the same three columns. */
 @media (min-width: 1360px) { .top-grid, .grid-2-1 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .top-grid > :first-child, .grid-2-1 > :first-child { grid-column: span 2; } }
+
+/* Profit bars keep the same slim width whether 7 days or a whole month are shown. */
+.hero-bars span::before, .hero-bars:not(.many) i { inset-inline: 0; margin-inline: auto; width: min(52%, 12px); }
+.hero-days.few span:first-child { justify-content: center; }
+/* Phones: four months and "All" fit beside the date range. */
+@media (max-width: 1000px) { .yr { display: none; } }
+@media (max-width: 700px) { .topbar .tabs { flex-basis: calc(100% - 141px); max-width: calc(100% - 141px); padding-inline: 3px; } .topbar .tabs button { padding: 0 5px; min-width: 35px; font-size: 13.5px; } .topbar select { flex-basis: 132px; width: 132px; padding-left: 10px; padding-right: 24px; } }

@@ -37,6 +37,14 @@ describe("tab", () => {
     const moved = parseTab("x", grid.map((r) => ["extra", ...r]))!;
     expect(totals(moved.orders).profit).toBe(10.5);
   });
+  it("counts each order in the month of its own date", () => {
+    const g = [HEAD, row("29 Sep 2026", "Cup", "B-1", 5, 3), row("", "Cup", "B-2", 5, 3), row("30 Sep 2026", "Cup", "B-3", 5, 3), row("", "Cup", "B-4", 5, 3),
+      row("1 Oct 2026", "Cup", "B-5", 5, 3, { 17: "Ebay membership", 18: "1" }), row("2 Oct 2026", "Cup", "B-6", 5, 3), row("2 Oct 2025", "Cup", "B-7", 5, 3), row("3 Oct 2026", "Cup", "B-8", 5, 3)];
+    const d = parseWorkbook([{ name: "Oct", grid: g }, { name: "Sheet4", grid }], "public-link");
+    expect(d.periods.map((p) => [p.label, p.tabs, d.orders.filter((o) => o.period === p.id).length])).toEqual([["Sep 2026", ["Oct"], 3], ["Oct 2026", ["Oct"], 5], ["Nov 2026", ["Sheet4"], 3]]);
+    expect(settlement(d.periods[0], d.orders)).toBeNull();
+    expect(settlement(d.periods[1], d.orders)!.net).toBe(9);
+  });
   it("ignores tabs without orders", () => expect(parseTab("Guide", [["Status", "x"]])).toBeNull());
   it("projects only unfinished months", () => {
     const many = orders.map((o, i) => ({ ...o, date: `2026-11-${10 + i}` }));

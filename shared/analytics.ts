@@ -67,7 +67,7 @@ export interface Settlement { tracked: number; expenses: { label: string; amount
 export function settlement(p: Period | undefined, os: Order[]): Settlement | null {
   const expenses = p?.sideNotes.filter((s) => s.expense) ?? [];
   if (!p || !expenses.length) return null;
-  const tracked = totals(os.filter((o) => o.tab === p.id)).profit;
+  const tracked = totals(os.filter((o) => o.period === p.id)).profit;
   return { tracked, expenses, net: sum([tracked, ...expenses.map((e) => -e.amount)]), payout: p.sideNotes.find((s) => /payout/i.test(s.label))?.amount ?? null };
 }
 
@@ -77,7 +77,7 @@ export function projection(p: Period | undefined, os: Order[], today: string): P
   if (!p?.month) return null;
   const [y, m] = p.month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const inMonth = os.filter((o) => o.tab === p.id && o.date?.startsWith(p.month));
+  const inMonth = os.filter((o) => o.period === p.id && o.date?.startsWith(p.month));
   const latest = inMonth.map((o) => o.date!).sort().pop();
   if (!latest || today > `${p.month}-${daysInMonth}` ) return null;
   const daysSeen = Number(latest.slice(8));
@@ -307,7 +307,7 @@ export function aiContext(d: Dataset, today: string) {
   return {
     today, currency: "AUD",
     months: d.periods.map((p) => {
-      const os = d.orders.filter((o) => o.tab === p.id);
+      const os = d.orders.filter((o) => o.period === p.id);
       return {
         month: p.label, totals: totals(os), settlement: settlement(p, os), projection: projection(p, os, today),
         byState: group(os, (o) => o.state).map((g) => [g.name, g.orders, g.profit]),

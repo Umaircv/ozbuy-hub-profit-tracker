@@ -14,7 +14,7 @@ export function Overview(v: View) {
   const { orders, period, previous, data, today } = v;
   const [table, setTable] = useState(false);
   const t = totals(orders), d = daily(orders);
-  const before = v.wholePeriod && previous ? totals(data.orders.filter((o) => o.tab === previous.id)) : null;
+  const before = v.wholePeriod && previous ? totals(data.orders.filter((o) => o.period === previous.id)) : null;
   // Months have different lengths and may be unfinished, so compare the average per selling day.
   const change = (a: number, b: number | undefined) => (before && b && t.days ? ((a / t.days) / (b / before.days) - 1) * 100 : null);
   const against = `a day vs ${previous?.label.slice(0, 3)}`;

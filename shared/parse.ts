@@ -128,6 +128,7 @@ export function parseTab(name: string, grid: Grid): { orders: Order[]; period: P
     orders.push({
       key: `${name}::${orderId}::${r}`,
       tab: name,
+      period: "",
       row: r + 1,
       date: parseDate(at(row, "date")),
       title: text(at(row, "title")).replace(/\s+/g, " "),
@@ -149,18 +150,39 @@ export function parseTab(name: string, grid: Grid): { orders: Order[]; period: P
       notes: text(at(row, "notes")),
     });
   }
-  // A tab belongs to the month most of its orders fall in, whatever the tab is called.
+  // The tab's main month is the one most of its orders fall in, whatever the tab is called. Its fees belong there.
   const count = new Map<string, number>();
   for (const o of orders) if (o.date) count.set(o.date.slice(0, 7), (count.get(o.date.slice(0, 7)) ?? 0) + 1);
-  const month = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-  const label = month ? `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}` : name;
-  return { orders, period: { id: name, label, month, sideNotes: side } };
+  const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  const index = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
+  // Each order counts in the month of its own date. One or two dates far from the rest are typing mistakes, so those stay in the main month.
+  const own = (o: Order | undefined) => { const m = o?.date?.slice(0, 7); return m && (Math.abs(index(m) - index(main)) <= 1 || count.get(m)! > 2) ? m : main; };
+  let above: Order | undefined;
+  orders.forEach((o, i) => {
+    if (o.date) { above = o; o.period = own(o); return; }
+    // No date: it belongs with the dated rows around it when they agree.
+    const below = orders.slice(i).find((x) => x.date), a = own(above ?? below), b = own(below ?? above);
+    o.period = a === b ? a : main;
+  });
+  const period = { ...monthPeriod(main, name), tabs: [name], sideNotes: side };
+  for (const o of orders) o.period ||= period.id;
+  return { orders, period };
 }
+
+const monthPeriod = (month: string, name = month): Period => ({ id: month || name, label: month ? `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}` : name, month, tabs: [], sideNotes: [] });
 
 export function parseWorkbook(tabs: { name: string; grid: Grid }[], source: Dataset["source"]): Dataset {
   const parsed = tabs.map((t) => parseTab(t.name, t.grid)).filter((x) => x !== null && x.orders.length > 0) as NonNullable<ReturnType<typeof parseTab>>[];
   parsed.sort((a, b) => a.period.month.localeCompare(b.period.month));
-  return { title: "OZBUY HUB", periods: parsed.map((p) => p.period), orders: parsed.flatMap((p) => p.orders), source };
+  const orders = parsed.flatMap((p) => p.orders);
+  const periods = new Map<string, Period>();
+  for (const { period } of parsed) { const p = periods.get(period.id); if (p) p.sideNotes.push(...period.sideNotes); else periods.set(period.id, { ...period, tabs: [], sideNotes: [...period.sideNotes] }); }
+  for (const o of orders) {
+    const p = periods.get(o.period) ?? monthPeriod(o.period);
+    periods.set(p.id, p);
+    if (!p.tabs.includes(o.tab)) p.tabs.push(o.tab);
+  }
+  return { title: "OZBUY HUB", periods: [...periods.values()].sort((a, b) => a.month.localeCompare(b.month)), orders, source };
 }
 
 export const ORDER_ID = /\b\d{2}-\d{5}-\d{5}\b/;

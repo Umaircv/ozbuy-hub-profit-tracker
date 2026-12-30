@@ -5,7 +5,8 @@ export type Stage = "to_order" | "placed" | "transit" | "delivered" | "refunded"
 
 export interface Order {
   key: string;
-  tab: string;
+  tab: string; // where the row sits in the sheet
+  period: string; // the month it counts towards (Period.id), taken from its date
   row: number;
   date: string | null; // ISO yyyy-mm-dd
   title: string;
@@ -34,7 +35,8 @@ export interface Order {
 export interface SideNote { label: string; amount: number; expense: boolean }
 
 export interface Period {
-  id: string; // tab name
+  id: string; // "2026-12", or the tab name when a tab has no dates
+  tabs: string[]; // sheet tabs holding its orders
   label: string; // "Dec 2026"
   month: string; // "2026-12"
   sideNotes: SideNote[];

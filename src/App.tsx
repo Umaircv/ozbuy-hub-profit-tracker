@@ -75,10 +75,10 @@ export function App() {
   const today = todayInSydney();
   const periods = data?.periods ?? [];
   const period = month === "all" ? undefined : periods.find((p) => p.id === month) ?? periods[periods.length - 1];
-  const photos = usePhotos(data, [...new Set([...(period ? [period.id] : []), ...periods.map((p) => p.id).reverse().slice(0, period ? 3 : undefined)])]); // nearby months lend pictures to orders without one
+  const photos = usePhotos(data, [...new Set([...(period?.tabs ?? []), ...[...periods].reverse().slice(0, period ? 3 : undefined).flatMap((p) => p.tabs)])]); // nearby months lend pictures to orders without one
   const orders = useMemo(() => {
     if (!data) return [];
-    const os = period ? data.orders.filter((o) => o.tab === period.id) : data.orders;
+    const os = period ? data.orders.filter((o) => o.period === period.id) : data.orders;
     if (range === "all") return os;
     const last = os.map((o) => o.date ?? "").sort().pop();
     return last ? os.filter((o) => o.date && dayNum(o.date) > dayNum(last) - Number(range)) : os;
@@ -123,8 +123,8 @@ export function App() {
           <h1>{current[1]}</h1>
           <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>
           <span className="grow" />
-          {mobile && <><button className="round" aria-label={themeName} onClick={flip}><ThemeIcon size={19} /></button><button className="round" aria-label="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={19} /></button></>}
-          <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{mobile ? p.label.split(" ")[0] : p.label}</button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
+          {mobile && <button className="round" aria-label="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={19} /></button>}
+          <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{p.label.split(" ")[0]}<span className="yr"> {p.label.split(" ").slice(1).join(" ")}</span></button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
           {periods.length > 4 && <select aria-label="Older month" value={period && periods.indexOf(period) < periods.length - 4 ? period.id : ""} onChange={(e) => e.target.value && pick(e.target.value)}><option value="">Older</option>{periods.slice(0, -4).reverse().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>}
           <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select>
           <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>
