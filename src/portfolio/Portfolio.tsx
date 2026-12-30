@@ -17,12 +17,12 @@ type ServiceId = (typeof SERVICES)[number]["id"];
 const HELLO = "Hi OZBUY HUB, I would like to talk about my online store.";
 const NAV = [["services", "Services"], ["profit", "Profit check"], ["training", "Training"], ["about", "About"], ["contact", "Contact"]] as const;
 const PHOTOS: [string, number, number, string, string][] = [
-  [melbourne, 860, 1684, "Melbourne", "The founder sitting opposite Flinders Street Station in Melbourne"],
-  [manly, 1270, 760, "Manly", "The founder walking along the beach promenade at Manly"],
-  [opera, 860, 1684, "Sydney", "The founder by the water with the Sydney Opera House behind"],
-  [car, 860, 950, "Sydney", "The founder next to a red car in front of the Sydney skyline"],
-  [night, 800, 685, "", "The founder at an outdoor venue at night"],
-  [brisbane, 800, 1430, "Brisbane", "The founder on a glass floor high above the Brisbane River"],
+  [melbourne, 1000, 1250, "Melbourne", "The founder sitting opposite Flinders Street Station in Melbourne"],
+  [manly, 960, 1200, "Manly", "The founder walking along the beach promenade at Manly"],
+  [opera, 1000, 1250, "Sydney", "The founder by the water with the Sydney Opera House behind"],
+  [car, 1000, 1250, "Sydney", "The founder next to a red car in front of the Sydney skyline"],
+  [night, 800, 1000, "", "The founder at an outdoor venue at night"],
+  [brisbane, 1000, 1250, "Brisbane", "The founder on a glass floor high above the Brisbane River"],
 ];
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const tel = `tel:${PHONE.replace(/ /g, "")}`;
@@ -107,7 +107,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See services</button></div>
         </div>
         <div className="pf-stage">
-          <img src={founder} width={664} height={1139} alt="The founder of OZBUY HUB in a blue shirt and sunglasses" />
+          <img src={founder} width={688} height={1149} alt="The founder of OZBUY HUB in a blue shirt and sunglasses" />
           {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} size={18} />{s.name}</button>)}
         </div>
       </section>
@@ -130,8 +130,8 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <p>OZBUY HUB sells to buyers across Australia on eBay. The help on this page comes from that daily work: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</p>
           <p>Follow the journey, and ask your questions about selling online, on Instagram.</p>
           <a className="btn soft" href={`https://www.instagram.com/${INSTAGRAM}/`} {...out}><AtSign size={18} aria-hidden />{INSTAGRAM} on Instagram</a></div>
-        <div className="pf-photos">{PHOTOS.map(([src, w, h, place, alt], i) => (
-          <figure key={src} className={`p${i}`}><img src={src} width={w} height={h} loading="lazy" alt={alt} />{place && <figcaption><MapPin size={15} aria-hidden />{place}</figcaption>}</figure>))}</div>
+        <div className="pf-photos">{PHOTOS.map(([src, w, h, place, alt]) => (
+          <figure key={src}><img src={src} width={w} height={h} loading="lazy" alt={alt} />{place && <figcaption><MapPin size={15} aria-hidden />{place}</figcaption>}</figure>))}</div>
       </section>
 
       <section id="pf-contact" className="pf-part pf-contact pf-dark">
