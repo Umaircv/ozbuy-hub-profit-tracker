@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeDollarSign, Percent, ReceiptText, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, ChevronRight, FileWarning, Handshake, Percent, ReceiptText, Sparkles, Tag, TrendingUp, Truck, Wallet } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { STAGES, aud, brief, daily, dayNum, fromDay, group, niceDate, pct, products, projection, settlement, totals, plural } from "../../shared/analytics";
 import type { Stage } from "../../shared/types";
@@ -6,6 +6,9 @@ import { BarList, HeroBars, Legend, Ring, Spark, TrendChart } from "../component
 import { Card, Delta, OrderList, ToneTag } from "../components/ui";
 import { Photo } from "../photos";
 import { ASK_AI, type View } from "./ctx";
+
+const AREA = { Pricing: Tag, Sourcing: Handshake, Fulfilment: Truck, Growth: TrendingUp, Money: Wallet, Data: FileWarning };
+const AreaIcon = ({ area }: { area: keyof typeof AREA }) => { const Icon = AREA[area]; return <Icon size={20} />; };
 
 export const STAGE_COLOR: Record<Stage, string> = { to_order: "var(--critical)", placed: "var(--neutral-mark)", transit: "var(--s1)", delivered: "var(--good)", refunded: "var(--serious)", cancelled: "var(--warning)" };
 export const STAGE_ORDER: Stage[] = ["to_order", "placed", "transit", "delivered", "refunded", "cancelled"];
@@ -68,10 +71,16 @@ export function Overview(v: View) {
           )}
         </Card>
         <Card title="Suggested next steps" right={<button className="ghost" onClick={() => v.go("insights")}>All {v.list.length}</button>}>
-          <ul className="steps">
-            {v.list.slice(0, 4).map((i) => <li key={i.id}><button onClick={() => (i.keys.length ? v.showInsight(i) : v.go("insights"))}><ToneTag tone={i.tone} /><b>{i.title}</b><span>{i.action}</span></button></li>)}
-            {!v.list.length && <li className="muted">Nothing needs attention here.</li>}
-          </ul>
+          <div className="todo">
+            {(["critical", "warning", "opportunity", "positive"] as const).map((tone) => { const l = v.list.slice(0, 4).filter((i) => i.tone === tone); return l.length > 0 && (
+              <section key={tone} className={`do-${tone}`}><h3><ToneTag tone={tone} /></h3><ul>{l.map((i) => (
+                <li key={i.id}><button onClick={() => (i.keys.length ? v.showInsight(i) : v.go("insights"))}>
+                  {/^(price|source):/.test(i.id) ? <Photo o={orders.find((o) => o.key === i.keys[0])} /> : <span className="do-icon" aria-hidden><AreaIcon area={i.area} /></span>}
+                  <span className="do-text"><b>{i.title}</b><span>{i.action}</span>{i.impact !== null && <small>{tone === "opportunity" ? <>Worth up to <b>{aud(i.impact)}</b></> : <><b>{aud(i.impact)}</b> {i.impactNote}</>}</small>}</span>
+                  <ChevronRight size={17} aria-hidden />
+                </button></li>))}</ul></section>); })}
+            {!v.list.length && <p className="muted">Nothing needs attention here.</p>}
+          </div>
         </Card>
       </div>
 
