@@ -1,1 +1,52 @@
-# ozbuy-hub-profit-tracker
+# OZBUY HUB profit tracker
+
+Live, view-only dashboard for the OZBUY HUB order sheet. It runs on Cloudflare Workers and re-reads the sheet about every 10 seconds.
+
+## Put it online
+
+1. This repository is public, so never commit keys, passwords, the sheet ID or order data.
+2. In Cloudflare: **Workers & Pages → Create → Import a repository**, then pick this one.
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+3. Open the new Worker's **Settings → Variables and Secrets** and add these as type **Secret**:
+
+| Name | Value |
+|---|---|
+| `SHEET_ID` | The long code in the sheet's address, between `/d/` and `/edit` |
+| `DASHBOARD_PASSWORD` | The shared password |
+| `SESSION_SECRET` | Any long random text (40+ characters) |
+| `OPENAI_API_KEY` | Your OpenAI key. Leave it out and everything except Ask AI still works |
+| `GOOGLE_SERVICE_ACCOUNT` | The whole JSON key file from step 4 |
+
+Changing `DASHBOARD_PASSWORD` signs everyone out.
+
+4. Let it read a private sheet:
+   - In Google Cloud, create a project and enable the **Google Sheets API**.
+   - Create a **service account**, then add a **JSON key** and download it.
+   - Share the sheet with the service account's email as **Viewer**.
+   - Paste the file's contents into `GOOGLE_SERVICE_ACCOUNT`.
+   - Check that the dashboard still loads, then set the sheet's General access to **Restricted**.
+
+Until `GOOGLE_SERVICE_ACCOUNT` is set, it reads the sheet through its public link, which can miss cells whose type differs from the rest of their column.
+
+## How it reads the sheet
+
+- Any tab with "eBay Title" and "Order ID" headings is treated as a month. The month comes from the order dates, so a new tab appears by itself, whatever its name.
+- Columns are found by heading, so they can move.
+- Profit is always eBay price minus source price. Profit cells that disagree are flagged.
+- Fees typed as a label and number to the right of the table (such as "Ebay membership 20.00") are taken off in "After fees".
+- No supplier order ID and no status means "Not ordered yet".
+
+## AI
+
+Findings on the AI insights page are calculated in `shared/analytics.ts`. Ask AI uses the OpenAI model named in `OPENAI_MODEL` (`wrangler.jsonc`). It receives products, prices, dates, states and order IDs. Customer names, addresses, phone numbers, notes and tracking text are never sent.
+
+## Run it locally
+
+```
+npm install
+npm test
+npm run build && npm run dev:worker   # http://localhost:8787
+```
+
+Put the secrets in a `.dev.vars` file (`NAME=value` lines). It is ignored by git.

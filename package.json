@@ -1,0 +1,31 @@
+{
+  "name": "ozbuy-dashboard",
+  "version": "1.0.0",
+  "description": "Live profit dashboard for the OZBUY HUB order sheet",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "dev:worker": "wrangler dev --port 8787",
+    "test": "vitest run",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "lucide-react": "^1.96.0",
+    "openai": "^7.82.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+.wrangler
+.dev.vars*
+.env*
+*.pem
+*service-account*.json
+*.log
+test/private

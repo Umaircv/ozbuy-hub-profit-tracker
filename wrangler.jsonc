@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ozbuy-dashboard",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "OPENAI_MODEL": "gpt-5.4-mini"
+  },
+  // At most 5 password attempts per minute per visitor.
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "AI_LIMIT", "namespace_id": "4102", "simple": { "limit": 15, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
