@@ -1,5 +1,7 @@
 import { ArrowRight, AtSign, Check, ChevronDown, MapPin, MessageCircle, Pause, Phone, Play } from "lucide-react";
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { useMobile } from "../device";
 import { FAQ, INSTAGRAM, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
 import brisbane from "./brisbane.webp";
 import car from "./car.webp";
@@ -69,6 +71,26 @@ function Hero({ as: Title, to, open }: { as: "h1" | "h2"; to(id: string): void; 
   );
 }
 
+const Points = ({ of: s }: { of: (typeof SERVICES)[number] }) => <>
+  <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
+  <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a></>;
+
+/** Phones: one list, where each marketplace opens in its own row. The tapped row stays under the finger when another one closes. */
+function ServiceList({ id, pick }: { id: ServiceId | ""; pick(id: ServiceId | ""): void }) {
+  const tap = (e: MouseEvent<HTMLButtonElement>, x: ServiceId) => {
+    const row = e.currentTarget, was = row.getBoundingClientRect().top;
+    flushSync(() => pick(x === id ? "" : x));
+    scrollBy({ top: row.getBoundingClientRect().top - was, behavior: "instant" });
+  };
+  return (
+    <div className="pf-list">{SERVICES.map((x) => (
+      <div key={x.id} id={`pf-row-${x.id}`} className={x.id === id ? "open" : ""} style={{ "--t": DEEP[x.id] } as CSSProperties}>
+        <h3><button aria-expanded={x.id === id} aria-controls={`pf-in-${x.id}`} onClick={(e) => tap(e, x.id)}><Tile id={x.id} /><span>{x.name}</span><ChevronDown size={22} aria-hidden /></button></h3>
+        <div id={`pf-in-${x.id}`} hidden={x.id !== id}><p>{x.line}</p><Points of={x} /></div>
+      </div>))}</div>
+  );
+}
+
 function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
   const list = useRef<HTMLDivElement>(null), s = SERVICES.find((x) => x.id === id)!;
   const keys = (e: KeyboardEvent) => {
@@ -82,8 +104,7 @@ function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
         <button key={x.id} role="tab" id={`tab-${x.id}`} aria-selected={x.id === id} aria-controls="pf-panel" tabIndex={x.id === id ? 0 : -1} onClick={() => pick(x.id)}><Tile id={x.id} /><span>{x.name}</span><ArrowRight size={20} aria-hidden /></button>))}</div>
       <div className="pf-panel" id="pf-panel" role="tabpanel" aria-labelledby={`tab-${id}`} key={id} style={{ "--t": DEEP[id] } as CSSProperties}>
         <div className="pf-panel-top"><Tile id={s.id} /><h3>{s.name}</h3><p>{s.line}</p></div>
-        <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
-        <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a>
+        <Points of={s} />
       </div>
     </div>
   );
@@ -132,17 +153,23 @@ const Fold = ({ items, name }: { items: [string, string][]; name: string }) => <
 /** The public services page. Inside the dashboard it is shown without its own menu and footer bar. */
 export default function Portfolio({ inside }: { inside?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
-  const [service, setService] = useState<ServiceId>("ebay");
-  const to = (id: string) => root.current?.querySelector(`#pf-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const [service, setService] = useState<ServiceId | "">("ebay"), mobile = useMobile();
+  const to = (id: string) => {
+    const el = root.current?.querySelector(`#pf-${id}`), bar = document.querySelector<HTMLElement>(".pf-nav, .m-bar");
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    if (!el) return;
+    if (!id.startsWith("row-") || !bar) return el.scrollIntoView({ behavior });
+    scrollBy({ top: el.getBoundingClientRect().top - parseFloat(getComputedStyle(bar).top) - bar.offsetHeight - 14, behavior }); // clear of the bar that stays on top
+  };
   return (
     <div className={`pf ${inside ? "inside" : ""}`} ref={root}>
       {!inside && <header className="pf-nav"><Brand />
         <nav aria-label="Sections">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
         <a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={17} aria-hidden />WhatsApp</a></header>}
 
-      <Hero as={inside ? "h2" : "h1"} to={to} open={(id) => { setService(id); to("services"); }} />
+      <Hero as={inside ? "h2" : "h1"} to={to} open={(id) => { flushSync(() => setService(id)); to(mobile ? `row-${id}` : "services"); }} />
 
-      <section id="pf-services" className="pf-part"><Head title="Choose where you want to sell">Each one can be setup only, or help with the daily work too.</Head><Services id={service} pick={setService} /></section>
+      <section id="pf-services" className="pf-part"><Head title="Choose where you want to sell">Each one can be setup only, or help with the daily work too.</Head>{mobile ? <ServiceList id={service} pick={setService} /> : <Services id={service || "ebay"} pick={setService} />}</section>
 
       <section id="pf-profit" className="pf-part"><Head title="Know your profit before you list">Many sellers forget fees, VAT and returns. Move the sliders to see what is really left.</Head><ProfitCheck /></section>
 
