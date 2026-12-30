@@ -1,7 +1,8 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleAlert, CircleCheck, Clock3, Lightbulb, PackageCheck, PackageX, RotateCcw, Truck, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { STAGES, aud, type Insight, type Tone } from "../../shared/analytics";
+import { STAGES, aud, niceDate, type Insight, type Tone } from "../../shared/analytics";
 import type { Order, Stage } from "../../shared/types";
+import { Photo } from "../photos";
 
 export function Card({ title, note, right, children, className = "" }: { title?: ReactNode; note?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -51,12 +52,19 @@ export function InsightCard({ i, onOpen, onAsk }: { i: Insight; onOpen(i: Insigh
 export function Drawer({ label, onClose, children, wide }: { label: string; onClose(): void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
+  const drag = useRef<number | null>(null);
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
+    const root = document.documentElement;
+    root.dataset.sheets = String(Number(root.dataset.sheets ?? 0) + 1); // stops the page behind from scrolling
+    // Android's back button or gesture closes the panel instead of leaving the app.
+    const Watcher = (window as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy(): void } }).CloseWatcher;
+    const back = Watcher ? new Watcher() : null;
+    if (back) back.onclose = () => close.current();
     ref.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      if (e.key === "Escape" && !back) close.current();
       if (e.key !== "Tab" || !ref.current) return;
       const f = [...ref.current.querySelectorAll<HTMLElement>("button:not(:disabled),a[href],input,textarea,select")];
       if (!f.length) return;
@@ -65,11 +73,14 @@ export function Drawer({ label, onClose, children, wide }: { label: string; onCl
       else if (!e.shiftKey && document.activeElement === z) { a.focus(); e.preventDefault(); }
     };
     document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("keydown", key); before?.focus?.(); };
+    return () => { document.removeEventListener("keydown", key); back?.destroy(); const n = Number(root.dataset.sheets) - 1; if (n > 0) root.dataset.sheets = String(n); else delete root.dataset.sheets; before?.focus?.(); };
   }, []);
+  const move = (y: number) => { if (drag.current !== null && ref.current) ref.current.style.transform = `translateY(${Math.max(0, y - drag.current)}px)`; };
+  const drop = (y: number) => { const far = drag.current !== null && y - drag.current > 90; drag.current = null; if (far) onClose(); else if (ref.current) ref.current.style.transform = ""; };
   return (
     <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`drawer ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}>
+        <div className="grab" aria-hidden onTouchStart={(e) => { drag.current = e.touches[0].clientY; }} onTouchMove={(e) => move(e.touches[0].clientY)} onTouchEnd={(e) => drop(e.changedTouches[0].clientY)} onTouchCancel={() => drop(0)} />
         <button className="icon-btn drawer-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
         {children}
       </div>
@@ -81,28 +92,14 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   return <div className="empty"><h3>{title}</h3>{children && <p>{children}</p>}</div>;
 }
 
-export function OrderDetail({ o }: { o: Order }) {
-  const rows: [string, ReactNode][] = [
-    ["Date", o.date ? new Date(o.date + "T00:00:00Z").toLocaleDateString("en-AU", { dateStyle: "full", timeZone: "UTC" }) : "Missing"],
-    ["Variant", o.variant || "–"], ["Quantity", o.qty ?? "Not entered"],
-    ["Supplier order ID", o.supplierOrderId || "Not entered"], ["Status in sheet", o.status || "Blank"],
-    ["Tracking number", o.tracking || "–"], ["Estimated delivery", o.eta || "–"], ["Notes", o.notes || "–"], ["Where", `${o.tab}, row ${o.row}`],
-  ];
+/** Orders as tappable rows with a picture. The whole Orders page looks like this on phones. */
+export function OrderList({ orders, changed, onOpen, side }: { orders: Order[]; changed: Set<string>; onOpen(o: Order): void; side?(o: Order): ReactNode }) {
   return (
-    <div className="detail">
-      <StagePill stage={o.stage} />
-      <h2>{o.title || "Untitled product"}</h2>
-      <p className="muted mono">{o.orderId}</p>
-      <div className="split3">
-        <div><span>eBay price</span><b>{o.sale === null ? "Missing" : aud(o.sale)}</b></div>
-        <div><span>Source price</span><b>{o.cost === null ? "Missing" : aud(o.cost)}</b></div>
-        <div><span>Profit</span><b className={o.profit < 0 ? "neg" : ""}>{aud(o.profit)}{o.roi !== null && <small> {(o.roi * 100).toFixed(1)}%</small>}</b></div>
-      </div>
-      <h3>Ship to</h3>
-      <address>{o.address || "No address"}</address>
-      <h3>Order</h3>
-      <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {o.supplierLink && <a className="btn" href={o.supplierLink} target="_blank" rel="noopener noreferrer">Open supplier page</a>}
-    </div>
+    <ul className="olist">{orders.map((o) => (
+      <li key={o.key}><button className={changed.has(o.key) ? "flash" : ""} onClick={() => onOpen(o)}>
+        <Photo o={o} />
+        <span className="o-main"><span className="o-title">{o.title || "Untitled product"}</span><span className="o-meta"><StagePill stage={o.stage} /><span>{o.date ? niceDate(o.date) : "No date"}{o.state !== "Unknown" && `, ${o.state}`}</span></span></span>
+        <span className="o-side">{side ? side(o) : <><b className={o.profit < 0 ? "neg" : ""}>{aud(o.profit)}</b><small>{o.sale === null ? "No price" : `of ${aud(o.sale)}`}</small></>}</span>
+      </button></li>))}</ul>
   );
 }

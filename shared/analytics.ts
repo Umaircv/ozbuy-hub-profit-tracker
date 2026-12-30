@@ -1,3 +1,4 @@
+import { linkKind } from "./supplier";
 import type { Dataset, Order, Period, Stage } from "./types";
 
 export const sum = (xs: (number | null)[]) => Math.round(xs.reduce<number>((a, b) => a + (b ?? 0), 0) * 100) / 100;
@@ -194,6 +195,14 @@ export function insights(os: Order[], period: Period | undefined, all: Order[], 
     id: "gems", tone: "opportunity", area: "Growth", title: `${plural(gems.length, "hidden winner")} with 50%+ ROI`,
     detail: gems.map((g) => `${short(g.name, 34)} (${aud(g.perOrder)} per order)`).join(" · "),
     action: "Promote these first. They earn more per sale than most of your best sellers.", impact: null, keys: gems.flatMap((g) => g.keys),
+  });
+
+  // Links that can't be reordered from.
+  const search = os.filter((o) => linkKind(o) === "search");
+  if (search.length) out.push({
+    id: "searchlinks", tone: "warning", area: "Sourcing", title: `${plural(search.length, "order")} ${search.length === 1 ? "has" : "have"} an image search link, not a product link`,
+    detail: "The supplier link opens AliExpress search results, so the listing you bought from can't be checked or compared.",
+    action: "Paste the product's own link in the Supplier Link column.", impact: null, impactNote: "", keys: keys(search),
   });
 
   // Dependence on a few products.

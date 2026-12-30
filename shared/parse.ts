@@ -163,6 +163,21 @@ export function parseWorkbook(tabs: { name: string; grid: Grid }[], source: Data
   return { title: "OZBUY HUB", periods: parsed.map((p) => p.period), orders: parsed.flatMap((p) => p.orders), source };
 }
 
+export const ORDER_ID = /\b\d{2}-\d{5}-\d{5}\b/;
+/** Picture links in Google's web view of a tab, keyed by order ID and which use of that ID it is ("03-1-1#2"). */
+export function photoTokens(html: string): Record<string, string> {
+  const out: Record<string, string> = {}, nth = new Map<string, number>();
+  for (const row of html.split("<tr").slice(1)) {
+    const id = row.match(ORDER_ID)?.[0];
+    if (!id) continue;
+    const n = (nth.get(id) ?? 0) + 1;
+    nth.set(id, n);
+    const token = row.match(/sheets-images-rt\/([\w-]+)/)?.[1];
+    if (token) out[`${id}#${n}`] = token;
+  }
+  return out;
+}
+
 export function parseCsv(src: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", quoted = false;

@@ -1,7 +1,9 @@
+import { LayoutGrid, Rows3 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, weekdayOf, type Tone } from "../../shared/analytics";
 import { BarList, Heatmap, Scatter, SegBar } from "../components/charts";
-import { Card, Empty, InsightCard, StagePill } from "../components/ui";
+import { Card, Empty, InsightCard, OrderList, StagePill } from "../components/ui";
+import { Photo } from "../photos";
 import type { View } from "./ctx";
 import { STAGE_COLOR, STAGE_ORDER } from "./Overview";
 
@@ -10,15 +12,19 @@ export function Products(v: View) {
   const [by, setBy] = useState<"profit" | "orders" | "roi" | "perOrder">("profit");
   const all = useMemo(() => products(v.orders), [v.orders]);
   const rows = all.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b[by] ?? -9) - (a[by] ?? -9));
-  const open = (p: (typeof all)[0]) => v.show(p.name, v.orders.filter((o) => p.keys.includes(o.key)));
+  const [table, setTable] = useState(false);
+  const [shown, setShown] = useState(24);
+  const first = useMemo(() => new Map(v.orders.map((o) => [o.key, o])), [v.orders]);
+  const open = (p: (typeof all)[0]) => v.openProduct(p.name);
   return (
     <>
-      <Card title="Which products earn their place" note="Each dot is a product. High and right is best. The dashed line is a 25% ROI target.">
+      <Card className="late" title="Which products earn their place" note="Each dot is a product. High and right is best. The dashed line is a 25% ROI target.">
         <Scatter target={TARGET_ROI * 100} dots={all.filter((p) => p.roi !== null).map((p) => ({ name: p.name, x: p.orders, y: p.roi! * 100, onClick: () => open(p), tip: <><p>{p.name}</p><div><b>{pct(p.roi)}</b> ROI</div><div><b>{p.orders}</b> orders</div><div><b>{aud(p.profit)}</b> profit</div></> }))} />
       </Card>
-      <Card title={plural(rows.length, "product")} right={<div className="toolbar tight"><input type="search" aria-label="Search products" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} /><select aria-label="Sort by" value={by} onChange={(e) => setBy(e.target.value as typeof by)}><option value="profit">Most profit</option><option value="orders">Most orders</option><option value="roi">Best ROI</option><option value="perOrder">Profit per order</option></select></div>}>
+      <Card title={plural(rows.length, "product")} right={<div className="toolbar tight"><input type="search" aria-label="Search products" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} /><select aria-label="Sort by" value={by} onChange={(e) => setBy(e.target.value as typeof by)}><option value="profit">Most profit</option><option value="orders">Most orders</option><option value="roi">Best ROI</option><option value="perOrder">Profit per order</option></select>{!v.mobile && <button className="ghost" onClick={() => setTable(!table)}>{table ? <LayoutGrid size={15} /> : <Rows3 size={15} />}{table ? "Pictures" : "Table"}</button>}</div>}>
+        {!rows.length ? <Empty title="No products match">Try another name.</Empty> : !table || v.mobile ? <><ul className="gallery">{rows.slice(0, shown).map((p) => <li key={p.name}><button onClick={() => open(p)}><Photo o={first.get(p.keys[0])} size={240} /><span className="g-name">{p.name}</span><b className={p.profit < 0 ? "neg" : ""}>{aud(p.profit)}</b><span className="muted small">{plural(p.orders, "order")}, {pct(p.roi, 0)} ROI</span></button></li>)}</ul>{rows.length > shown && <button className="more" onClick={() => setShown(shown + 24)}>Show {Math.min(24, rows.length - shown)} more of {rows.length - shown}</button>}</> :
         <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Product</th><th className="num">Orders</th><th className="num">Units</th><th className="num">Sales</th><th className="num">Cost</th><th className="num">Profit</th><th className="num">Per order</th><th className="num">ROI</th><th>Last sold</th></tr></thead>
-          <tbody>{rows.map((p) => <tr key={p.name} tabIndex={0} onClick={() => open(p)} onKeyDown={(e) => e.key === "Enter" && open(p)}><td><span className="title-cell wide" title={p.name}>{p.name}</span></td><td className="num">{p.orders}</td><td className="num">{p.units}</td><td className="num">{aud(p.sales)}</td><td className="num">{aud(p.cost)}</td><td className={`num ${p.profit < 0 ? "neg" : ""}`}>{aud(p.profit)}</td><td className="num">{aud(p.perOrder)}</td><td className={`num ${(p.roi ?? 0) < 0 ? "neg" : ""}`}>{pct(p.roi)}</td><td>{p.lastSold ? niceDate(p.lastSold) : "–"}</td></tr>)}</tbody></table></div>
+          <tbody>{rows.map((p) => <tr key={p.name} tabIndex={0} onClick={() => open(p)} onKeyDown={(e) => e.key === "Enter" && open(p)}><td><span className="prod"><Photo o={first.get(p.keys[0])} /><span className="title-cell wide" title={p.name}>{p.name}</span></span></td><td className="num">{p.orders}</td><td className="num">{p.units}</td><td className="num">{aud(p.sales)}</td><td className="num">{aud(p.cost)}</td><td className={`num ${p.profit < 0 ? "neg" : ""}`}>{aud(p.profit)}</td><td className="num">{aud(p.perOrder)}</td><td className={`num ${(p.roi ?? 0) < 0 ? "neg" : ""}`}>{pct(p.roi)}</td><td>{p.lastSold ? niceDate(p.lastSold) : "–"}</td></tr>)}</tbody></table></div>}
       </Card>
     </>
   );
@@ -39,8 +45,8 @@ export function Customers(v: View) {
         <Card title="Profit per order by state" note="AUD">{<BarList short rows={states.map((s) => ({ name: s.name, value: s.profit / s.orders, label: aud(s.profit / s.orders), tip: `${s.name}: ${aud(s.profit)} from ${s.orders} orders` }))} />}</Card>
       </div>
       <Card title="Buyers" note={`${buyers.length} buyers, ${repeat.length} came back for more than one order`}>
-        <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Name</th><th>eBay user</th><th>State</th><th className="num">Orders</th><th className="num">Sales</th><th className="num">Profit</th></tr></thead>
-          <tbody>{buyers.slice(0, 100).map((b) => { const open = () => (b.os.length === 1 ? v.open(b.os[0]) : v.show(b.os[0].customer || b.user, b.os)); return <tr key={b.user} tabIndex={0} onClick={open} onKeyDown={(e) => e.key === "Enter" && open()}><td>{b.os[0].customer || "–"}</td><td className="mono">{b.os[0].ebayUser || "–"}</td><td>{b.os[0].state}</td><td className="num">{b.t.orders}</td><td className="num">{aud(b.t.sales)}</td><td className={`num ${b.t.profit < 0 ? "neg" : ""}`}>{aud(b.t.profit)}</td></tr>; })}</tbody></table></div>
+        <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Name</th><th className="m-hide">eBay user</th><th>State</th><th className="num">Orders</th><th className="num m-hide">Sales</th><th className="num">Profit</th></tr></thead>
+          <tbody>{buyers.slice(0, 100).map((b) => { const open = () => (b.os.length === 1 ? v.open(b.os[0]) : v.show(b.os[0].customer || b.user, b.os)); return <tr key={b.user} tabIndex={0} onClick={open} onKeyDown={(e) => e.key === "Enter" && open()}><td>{b.os[0].customer || "–"}</td><td className="mono m-hide">{b.os[0].ebayUser || "–"}</td><td>{b.os[0].state}</td><td className="num">{b.t.orders}</td><td className="num m-hide">{aud(b.t.sales)}</td><td className={`num ${b.t.profit < 0 ? "neg" : ""}`}>{aud(b.t.profit)}</td></tr>; })}</tbody></table></div>
         {buyers.length > 100 && <p className="muted small pad">Showing the top 100. Search the Orders page for anyone else.</p>}
       </Card>
     </>
@@ -61,10 +67,10 @@ export function Fulfilment(v: View) {
         <Card title="Blank cells in the sheet" note="Orders missing each detail"><BarList rows={gaps.map(([name, l]) => ({ name, value: l.length, label: String(l.length), tip: `${name}: ${l.length} orders`, onClick: () => v.show(name, l) }))} /></Card>
       </div>
       <Card title="Work queue" note="Unplaced orders first, then the longest waiting">
-        {!queue.length ? <Empty title="Everything is delivered">Nothing is waiting in this view.</Empty> :
+        {!queue.length ? <Empty title="Everything is delivered">Nothing is waiting in this view.</Empty> : v.mobile ? <OrderList orders={queue.slice(0, 40)} changed={v.changed} onOpen={v.open} side={(o) => <><b>{age(o.date) ?? "–"}</b><small>{age(o.date) === 1 ? "day" : "days"}</small></>} /> :
           <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Status</th><th>Product</th><th>Order ID</th><th className="num">Waiting</th><th>Supplier order ID</th><th>Tracking</th></tr></thead>
-            <tbody>{queue.slice(0, 60).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && v.open(o)}><td><StagePill stage={o.stage} /></td><td><span className="title-cell" title={o.title}>{o.title}</span></td><td className="mono">{o.orderId}</td><td className="num">{age(o.date) === null ? "No date" : plural(age(o.date)!, "day")}</td><td className="mono">{o.supplierOrderId || <span className="gap">Missing</span>}</td><td className="mono"><span className="clip">{o.tracking || "–"}</span></td></tr>)}</tbody></table></div>}
-        {queue.length > 60 && <button className="more" onClick={() => v.show("Open orders", queue)}>See all {queue.length}</button>}
+            <tbody>{queue.slice(0, 60).map((o) => <tr key={o.key} tabIndex={0} className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)} onKeyDown={(e) => e.key === "Enter" && v.open(o)}><td><StagePill stage={o.stage} /></td><td><span className="prod"><Photo o={o} /><span className="title-cell" title={o.title}>{o.title}</span></span></td><td className="mono">{o.orderId}</td><td className="num">{age(o.date) === null ? "No date" : plural(age(o.date)!, "day")}</td><td className="mono">{o.supplierOrderId || <span className="gap">Missing</span>}</td><td className="mono"><span className="clip">{o.tracking || "–"}</span></td></tr>)}</tbody></table></div>}
+        {queue.length > (v.mobile ? 40 : 60) && <button className="more" onClick={() => v.show("Open orders", queue)}>See all {queue.length}</button>}
       </Card>
     </>
   );

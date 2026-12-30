@@ -68,15 +68,15 @@ export function Legend({ items }: { items: { name: string; color: string }[] }) 
   return <div className="legend">{items.map((i) => <span key={i.name}><i style={{ background: i.color }} />{i.name}</span>)}</div>;
 }
 
-export interface Bar { name: string; value: number; label: string; tip: string; onClick?(): void }
+export interface Bar { name: string; value: number; label: string; tip: string; photo?: ReactNode; onClick?(): void }
 /** Ranked bars. Negative values grow left from the same zero line. */
 export function BarList({ rows, short }: { rows: Bar[]; short?: boolean }) {
   const max = Math.max(0, ...rows.map((r) => r.value)), min = Math.min(0, ...rows.map((r) => r.value)), span = max - min || 1;
   const zero = (-min / span) * 100;
   return (
-    <ul className={`bars ${short ? "short" : ""}`}>
+    <ul className={`bars ${short ? "short" : ""} ${rows[0]?.photo ? "with-photo" : ""}`}>
       {rows.map((r) => {
-        const inner = <><span className="bar-name">{r.name}</span><span className="bar-track"><span className={`bar ${r.value < 0 ? "neg-bar" : ""}`} style={{ minWidth: r.value ? 2 : 0, width: `${(Math.abs(r.value) / span) * 100}%`, left: `${r.value < 0 ? zero - (Math.abs(r.value) / span) * 100 : zero}%` }} /></span><span className="bar-val">{r.label}</span></>;
+        const inner = <>{r.photo}<span className="bar-name">{r.name}</span><span className="bar-track"><span className={`bar ${r.value < 0 ? "neg-bar" : ""}`} style={{ minWidth: r.value ? 2 : 0, width: `${(Math.abs(r.value) / span) * 100}%`, left: `${r.value < 0 ? zero - (Math.abs(r.value) / span) * 100 : zero}%` }} /></span><span className="bar-val">{r.label}</span></>;
         return <li key={r.name} title={r.tip}>{r.onClick ? <button onClick={r.onClick}>{inner}</button> : <div>{inner}</div>}</li>;
       })}
     </ul>

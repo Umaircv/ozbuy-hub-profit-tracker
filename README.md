@@ -41,6 +41,10 @@ Until `GOOGLE_SERVICE_ACCOUNT` is set, it reads the sheet through its public lin
 
 Findings on the AI insights page are calculated in `shared/analytics.ts`. Ask AI uses the OpenAI model named in `OPENAI_MODEL` (`wrangler.jsonc`). It receives products, prices, dates, states and order IDs. Customer names, addresses, phone numbers, notes and tracking text are never sent.
 
+## Product pictures
+
+Pictures come from the image column in the sheet, so a new picture there shows up here within a few minutes. They are read through Google's web view of the sheet, which only works while the sheet is shared by link. With a private sheet the numbers keep working but pictures need another route.
+
 ## Install as an app
 
 Open the link on a phone and the dashboard offers to install itself.

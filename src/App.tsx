@@ -1,14 +1,18 @@
-import { LayoutDashboard, LogOut, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, Truck, Users, X, Lightbulb } from "lucide-react";
+import { LayoutDashboard, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
 import { Chat, type Msg } from "./components/Chat";
 import { InstallBanner, InstallButton } from "./components/Install";
-import { Drawer, Empty, OrderDetail } from "./components/ui";
+import { OrderDetail, ProductDetail } from "./components/details";
+import { Settings } from "./components/Settings";
+import { Drawer, Empty } from "./components/ui";
+import { useMobile, useTheme } from "./device";
 import type { Focus, View } from "./pages/ctx";
 import { Orders } from "./pages/Orders";
 import { Customers, Fulfilment, Insights, Products } from "./pages/Others";
 import { Overview } from "./pages/Overview";
+import { PhotoProvider, usePhotos } from "./photos";
 import { useLive } from "./useLive";
 
 const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb]] as const;
@@ -57,7 +61,10 @@ export function App() {
   const [detail, setDetail] = useState<string | null>(null);
   const [chat, setChat] = useState<{ first: string | null } | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? "light");
+  const [product, setProduct] = useState<string | null>(null);
+  const [settings, setSettings] = useState(false);
+  const theme = useTheme();
+  const mobile = useMobile();
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => { const f = () => { setPage(pageFromHash()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
@@ -68,6 +75,7 @@ export function App() {
   const today = todayInSydney();
   const periods = data?.periods ?? [];
   const period = month === "all" ? undefined : periods.find((p) => p.id === month) ?? periods[periods.length - 1];
+  const photos = usePhotos(data, period ? [period.id] : periods.map((p) => p.id).reverse());
   const orders = useMemo(() => {
     if (!data) return [];
     const os = period ? data.orders.filter((o) => o.tab === period.id) : data.orders;
@@ -85,25 +93,29 @@ export function App() {
   const show = (l: string, os: Order[]) => { setFocus({ label: l, keys: new Set(os.map((o) => o.key)) }); go("orders"); };
   const view: View = {
     data, period, previous: period ? periods[periods.indexOf(period) - 1] : undefined, orders, label, wholePeriod: range === "all" && !!period, list, today,
-    changed: change?.keys ?? new Set(), open: (o) => setDetail(o.key), show, go,
+    changed: change?.keys ?? new Set(), mobile, open: (o) => setDetail(o.key), openProduct: setProduct, show, go,
     showInsight: (i) => { const k = new Set(i.keys); if (!orders.some((o) => k.has(o.key))) return; setFocus({ label: i.title, keys: k }); go("orders"); },
     ask: (q) => setChat({ first: q }),
   };
   const current = PAGES.find(([id]) => id === page)!;
   const opened = detail ? data.orders.find((o) => o.key === detail) : undefined;
   const nav = (id: string) => { if (id === "orders") setFocus(null); go(id); };
-  const flip = () => { const t = theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); setTheme(t); };
+  const flip = () => theme.set(theme.dark ? "light" : "dark");
+  const themeName = theme.dark ? "Light mode" : "Dark mode", ThemeIcon = theme.dark ? Sun : Moon;
+  const signOut = async () => { setSettings(false); await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); };
+  const ofProduct = product ? orders.filter((o) => o.title.toLowerCase() === product.toLowerCase()) : [];
+  const productOrders = ofProduct.length ? ofProduct : product ? data.orders.filter((o) => o.title.toLowerCase() === product.toLowerCase()) : [];
   const pick = (id: string) => { setMonth(id); setFocus(null); };
 
   return (
-    <div className="app">
+    <PhotoProvider value={photos}><div className="app">
       <aside className="side">
         <div className="brand"><img src="/icon.svg" alt="" width={32} height={32} /><span>OZBUY HUB</span></div>
-        <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><Icon size={18} aria-hidden /><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><Icon size={18} aria-hidden /><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
         <div className="side-foot">
           <InstallButton />
-          <button onClick={flip}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
-          <button onClick={async () => { await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); }}><LogOut size={17} /><span>Sign out</span></button>
+          <button aria-label={themeName} title={themeName} onClick={flip}><ThemeIcon size={17} /><span>{themeName}</span></button>
+          <button aria-label="Settings" title="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={17} /><span>Settings</span></button>
         </div>
       </aside>
       <main ref={main}>
@@ -111,10 +123,11 @@ export function App() {
           <h1>{current[1]}</h1>
           <button className={`live ${live.error || data.stale ? "off" : ""}`} onClick={() => live.refresh(true)} title="Check the sheet now"><i aria-hidden /><span>{live.error || data.stale ? "Can't reach the sheet, last read" : "Live, checked"} <Ago at={live.checkedAt} /></span><RefreshCw size={14} className={live.busy ? "spin" : ""} aria-label="Check now" /></button>
           <span className="grow" />
-          <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{p.label}</button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
+          {mobile && <><button className="round" aria-label={themeName} onClick={flip}><ThemeIcon size={19} /></button><button className="round" aria-label="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={19} /></button></>}
+          <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{mobile ? p.label.split(" ")[0] : p.label}</button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
           {periods.length > 4 && <select aria-label="Older month" value={period && periods.indexOf(period) < periods.length - 4 ? period.id : ""} onChange={(e) => e.target.value && pick(e.target.value)}><option value="">Older</option>{periods.slice(0, -4).reverse().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>}
           <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select>
-          <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden />Ask AI</button>
+          <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>
         </header>
         {live.error && <p className="banner" role="alert">{live.error}</p>}
         <div className="page" key={page}>
@@ -128,8 +141,10 @@ export function App() {
       </main>
       {change && <div className="toast" role="status"><i aria-hidden /><div><b>Sheet updated</b><span>{[change.added.length && `${plural(change.added.length, "new order")}`, change.updated.length && `${plural(change.updated.length, "order")} changed`, change.removed && `${change.removed} removed`].filter(Boolean).join(", ")}</span></div>{change.keys.size > 0 && <button className="link" onClick={() => { setMonth("all"); setRange("all"); show("Just changed", [...change.added, ...change.updated]); }}>See</button>}<button className="icon-btn" aria-label="Dismiss" onClick={live.clearChange}><X size={15} /></button></div>}
       {!change && <InstallBanner />}
-      {opened && <Drawer label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} /></Drawer>}
+      {opened && <Drawer key={detail} label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} all={data.orders} onProduct={(n) => { setDetail(null); setProduct(n); }} /></Drawer>}
+      {product && productOrders.length > 0 && !opened && <Drawer label="Product details" onClose={() => setProduct(null)}><ProductDetail name={productOrders[0].title} orders={productOrders} label={ofProduct.length ? label : "All months"} onOrders={() => { if (!ofProduct.length) { setMonth("all"); setRange("all"); } setProduct(null); show(productOrders[0].title, productOrders); }} /></Drawer>}
+      {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings onSignOut={signOut} /></Drawer>}
       {chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
-    </div>
+    </div></PhotoProvider>
   );
 }

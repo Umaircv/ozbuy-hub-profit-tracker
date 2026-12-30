@@ -3,7 +3,8 @@ import { useState } from "react";
 import { STAGES, aud, brief, daily, group, niceDate, pct, products, projection, settlement, totals } from "../../shared/analytics";
 import type { Stage } from "../../shared/types";
 import { BarList, HeroBars, Legend, SegBar, Spark, TrendChart } from "../components/charts";
-import { Card, Delta, StagePill, ToneTag } from "../components/ui";
+import { Card, Delta, OrderList, ToneTag } from "../components/ui";
+import { Photo } from "../photos";
 import type { View } from "./ctx";
 
 export const STAGE_COLOR: Record<Stage, string> = { to_order: "var(--critical)", placed: "var(--neutral-mark)", transit: "var(--s1)", delivered: "var(--good)", refunded: "var(--serious)", cancelled: "var(--warning)" };
@@ -57,7 +58,7 @@ export function Overview(v: View) {
             <div className="scroll h-tall"><table className="mini"><thead><tr><th>Day</th><th>Orders</th><th>Sales</th><th>Cost</th><th>Profit</th></tr></thead><tbody>{[...d].reverse().map((x) => <tr key={x.date}><td>{niceDate(x.date)}</td><td>{x.orders}</td><td>{aud(x.sales)}</td><td>{aud(x.cost)}</td><td>{aud(x.profit)}</td></tr>)}</tbody></table></div>
           ) : (
             <><Legend items={[{ name: "Sales", color: "var(--s1)" }, { name: "Cost", color: "var(--s2)" }, { name: "Profit", color: "var(--s3)" }]} />
-              <TrendChart height={390} name="Sales, cost and profit per day" labels={d.map((x) => niceDate(x.date))} format={(n) => `$${n % 1 ? n.toFixed(2) : n}`}
+              <TrendChart height={v.mobile ? 260 : 390} name="Sales, cost and profit per day" labels={d.map((x) => niceDate(x.date))} format={(n) => `$${n % 1 ? n.toFixed(2) : n}`}
                 series={[{ name: "Sales", color: "var(--s1)", values: d.map((x) => x.sales) }, { name: "Cost", color: "var(--s2)", values: d.map((x) => x.cost) }, { name: "Profit", color: "var(--s3)", values: d.map((x) => x.profit), area: true }]} /></>
           )}
         </Card>
@@ -71,7 +72,7 @@ export function Overview(v: View) {
 
       <div className="grid-3">
         <Card title="Most profitable products" note="Profit, AUD">
-          <BarList rows={tops.map((p) => ({ name: p.name, value: p.profit, label: aud(p.profit), tip: `${p.name}: ${p.orders} orders, ${pct(p.roi)} ROI`, onClick: () => v.show(p.name, orders.filter((o) => p.keys.includes(o.key))) }))} />
+          <BarList rows={tops.map((p) => ({ name: p.name, value: p.profit, label: aud(p.profit), photo: <Photo o={orders.find((o) => o.key === p.keys[0])} />, tip: `${p.name}: ${p.orders} orders, ${pct(p.roi)} ROI`, onClick: () => v.openProduct(p.name) }))} />
         </Card>
         <Card title="Where orders go" note="Orders by state">
           <BarList short rows={states.map((s) => ({ name: s.name, value: s.orders, label: String(s.orders), tip: `${s.name}: ${s.orders} orders, ${aud(s.profit)} profit`, onClick: () => v.show(s.name, orders.filter((o) => o.state === s.name)) }))} />
@@ -83,7 +84,7 @@ export function Overview(v: View) {
 
       <div className={net ? "grid-2-1" : ""}>
         <Card title="Latest orders" right={<button className="ghost" onClick={() => v.go("orders")}>All orders</button>}>
-          <ul className="latest">{newest.map((o) => <li key={o.key}><button className={v.changed.has(o.key) ? "flash" : ""} onClick={() => v.open(o)}><span className="when">{o.date ? niceDate(o.date) : "No date"}</span><span className="what">{o.title}</span><StagePill stage={o.stage} /><b className={o.profit < 0 ? "neg" : ""}>{aud(o.profit)}</b></button></li>)}</ul>
+          <OrderList orders={newest} changed={v.changed} onOpen={v.open} />
         </Card>
         {net && <Card title="After fees" note={`From the notes beside your ${period!.label} table`}>
           <dl className="ledger"><div><dt>Order profit</dt><dd>{aud(net.tracked)}</dd></div>{net.expenses.map((e) => <div key={e.label}><dt>{e.label}</dt><dd>−{aud(e.amount)}</dd></div>)}<div className="sum"><dt>Left for you</dt><dd>{aud(net.net)}</dd></div></dl>

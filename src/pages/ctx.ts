@@ -9,10 +9,12 @@ export interface View {
   orders: Order[]; // after month and range filters
   label: string;
   wholePeriod: boolean;
+  mobile: boolean;
   list: Insight[];
   today: string;
   changed: Set<string>;
   open(o: Order): void;
+  openProduct(name: string): void;
   show(label: string, orders: Order[]): void;
   showInsight(i: Insight): void;
   ask(q: string | null): void;

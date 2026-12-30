@@ -57,17 +57,21 @@ async function readPrivate(env: Env): Promise<{ raw: string; tabs: () => { name:
   };
 }
 
-/** Works only while the sheet is shared by link. Used until a service account is set up. */
-async function readPublic(env: Env) {
-  const base = `https://docs.google.com/spreadsheets/d/${env.SHEET_ID}`;
+export async function publicTabs(env: Env) {
   if (!tabs || Date.now() - tabs.at > TABS_MS) {
-    const res = await fetch(`${base}/htmlview`);
+    const res = await fetch(`https://docs.google.com/spreadsheets/d/${env.SHEET_ID}/htmlview`);
     const html = res.ok ? await res.text() : "";
     const list = [...html.matchAll(/items\.push\(\{name: "((?:[^"\\]|\\.)*)"[^}]*?gid: "(\d+)"/g)].map((m) => ({ name: JSON.parse(`"${m[1].replace(/\\x([0-9a-f]{2})/gi, "\\u00$1").replace(/\\'/g, "'")}"`) as string, gid: m[2] }));
     if (!list.length) throw new Error("The sheet isn't shared by link and no service account is set up yet.");
     tabs = { list, at: Date.now() };
   }
-  const list = tabs.list;
+  return tabs.list;
+}
+
+/** Works only while the sheet is shared by link. Used until a service account is set up. */
+async function readPublic(env: Env) {
+  const base = `https://docs.google.com/spreadsheets/d/${env.SHEET_ID}`;
+  const list = await publicTabs(env);
   const csv = await Promise.all(list.map(async (t) => {
     for (const path of [`export?format=csv&gid=${t.gid}`, `gviz/tq?tqx=out:csv&headers=0&gid=${t.gid}`]) {
       const r = await fetch(`${base}/${path}`).catch(() => null);

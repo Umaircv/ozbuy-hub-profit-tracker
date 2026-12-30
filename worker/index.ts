@@ -1,6 +1,7 @@
 import { clearCookie, configured, passwordOk, sessionCookie, signedIn } from "./auth";
 import { chatStream, type ChatTurn } from "./ai";
 import type { Env } from "./env";
+import { photo, photoMap } from "./images";
 import { getData } from "./sheets";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -35,6 +36,12 @@ async function route(req: Request, env: Env): Promise<Response> {
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : "Could not read the sheet." }, 502);
     }
+  }
+
+  if (path === "GET /api/images") return json(await photoMap(env, url.searchParams.get("tab") ?? "", url.searchParams.has("force")).catch(() => ({})));
+  if (path.startsWith("GET /api/img/")) {
+    const [token, size] = url.pathname.slice("/api/img/".length).split("/");
+    return photo(token, size, req.headers.get("user-agent") ?? "Mozilla/5.0");
   }
 
   if (path === "POST /api/chat") {
