@@ -5,7 +5,7 @@ import type { Stage } from "../../shared/types";
 import { BarList, HeroBars, Legend, Ring, Spark, TrendChart } from "../components/charts";
 import { Card, Delta, OrderList, ToneTag } from "../components/ui";
 import { Photo } from "../photos";
-import type { View } from "./ctx";
+import { ASK_AI, type View } from "./ctx";
 
 export const STAGE_COLOR: Record<Stage, string> = { to_order: "var(--critical)", placed: "var(--neutral-mark)", transit: "var(--s1)", delivered: "var(--good)", refunded: "var(--serious)", cancelled: "var(--warning)" };
 export const STAGE_ORDER: Stage[] = ["to_order", "placed", "transit", "delivered", "refunded", "cancelled"];
@@ -48,7 +48,7 @@ export function Overview(v: View) {
             </div>
           </div>
           <HeroBars days={heroDays} money={aud} day={(x) => niceDate(x)} />
-          <div className="brief"><Sparkles size={16} aria-hidden /><p>{brief(orders, v.label, v.list)}</p><button onClick={() => v.ask("Give me a short briefing on this period: what went well, what didn't, and the 3 things to do next.")}>Ask AI <ArrowRight size={14} /></button></div>
+          <div className="brief"><Sparkles size={16} aria-hidden /><p>{brief(orders, v.label, v.list)}</p>{ASK_AI ? <button onClick={() => v.ask("Give me a short briefing on this period: what went well, what didn't, and the 3 things to do next.")}>Ask AI <ArrowRight size={14} /></button> : v.list.length > 0 && <button onClick={() => v.go("insights")}>See insights <ArrowRight size={14} /></button>}</div>
         </section>
         <div className="kpis">
           {kpis.map(([k, val, ch, unit, spark, good, Icon, color]) => (

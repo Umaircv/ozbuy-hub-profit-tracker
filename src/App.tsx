@@ -8,7 +8,7 @@ import { OrderDetail, ProductDetail } from "./components/details";
 import { Settings } from "./components/Settings";
 import { Drawer, Empty } from "./components/ui";
 import { useMobile, useTheme } from "./device";
-import type { Focus, View } from "./pages/ctx";
+import { ASK_AI, type Focus, type View } from "./pages/ctx";
 import { Orders } from "./pages/Orders";
 import { Customers, Fulfilment, Insights, Products } from "./pages/Others";
 import { Overview } from "./pages/Overview";
@@ -68,7 +68,7 @@ export function App() {
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => { const f = () => { setPage(pageFromHash()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
-  useEffect(() => { const f = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setChat((c) => (c ? null : { first: null })); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (ASK_AI && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setChat((c) => (c ? null : { first: null })); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   useEffect(() => { if (!change) return; const t = setTimeout(live.clearChange, 9000); return () => clearTimeout(t); }, [change]); // eslint-disable-line
   const go = useCallback((p: string) => { location.hash = `/${p}`; }, []);
 
@@ -127,7 +127,7 @@ export function App() {
           <div className="tabs" role="group" aria-label="Month">{periods.slice(-4).map((p) => <button key={p.id} aria-pressed={period?.id === p.id} onClick={() => pick(p.id)}>{p.label.split(" ")[0]}<span className="yr"> {p.label.split(" ").slice(1).join(" ")}</span></button>)}<button aria-pressed={!period} onClick={() => pick("all")}>All</button></div>
           {periods.length > 4 && <select aria-label="Older month" value={period && periods.indexOf(period) < periods.length - 4 ? period.id : ""} onChange={(e) => e.target.value && pick(e.target.value)}><option value="">Older</option>{periods.slice(0, -4).reverse().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>}
           <select aria-label="Date range" value={range} onChange={(e) => { setRange(e.target.value); setFocus(null); }}>{RANGES.map(([r, l]) => <option key={r} value={r}>{r === "all" && !period ? "All dates" : l}</option>)}</select>
-          <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>
+          {ASK_AI && <button className="btn ai" onClick={() => setChat({ first: null })}><Sparkles size={16} aria-hidden /><span>Ask AI</span></button>}
         </header>
         {live.error && <p className="banner" role="alert">{live.error}</p>}
         <div className="page" key={page}>
@@ -144,7 +144,7 @@ export function App() {
       {opened && <Drawer key={detail} label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} all={data.orders} onProduct={(n) => { setDetail(null); setProduct(n); }} /></Drawer>}
       {product && productOrders.length > 0 && !opened && <Drawer label="Product details" onClose={() => setProduct(null)}><ProductDetail name={productOrders[0].title} orders={productOrders} label={ofProduct.length ? label : "All months"} onOrders={() => { if (!ofProduct.length) { setMonth("all"); setRange("all"); } setProduct(null); show(productOrders[0].title, productOrders); }} /></Drawer>}
       {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings onSignOut={signOut} /></Drawer>}
-      {chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
+      {ASK_AI && chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
     </div></PhotoProvider>
   );
 }

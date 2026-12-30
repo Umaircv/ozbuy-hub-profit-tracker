@@ -39,7 +39,7 @@ Until `GOOGLE_SERVICE_ACCOUNT` is set, it reads the sheet through its public lin
 
 ## AI
 
-Findings on the AI insights page are calculated in `shared/analytics.ts`. Ask AI uses the OpenAI model named in `OPENAI_MODEL` (`wrangler.jsonc`). It receives products, prices, dates, states and order IDs. Customer names, addresses, phone numbers, notes and tracking text are never sent.
+Findings on the AI insights page are calculated in `shared/analytics.ts`. Ask AI is hidden for now; set `ASK_AI` to `true` in `src/pages/ctx.ts` to bring it back. Ask AI uses the OpenAI model named in `OPENAI_MODEL` (`wrangler.jsonc`). It receives products, prices, dates, states and order IDs. Customer names, addresses, phone numbers, notes and tracking text are never sent.
 
 ## Product pictures
 

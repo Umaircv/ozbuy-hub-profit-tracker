@@ -1,10 +1,10 @@
-import { FlaskConical, LayoutGrid, Rocket, Rows3, Tag, Wrench, X } from "lucide-react";
+import { ChartColumn, CircleAlert, FlaskConical, LayoutGrid, ListChecks, Rocket, Rows3, Tag, ThumbsUp, TrendingUp, Wrench, X } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
-import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, verdict, weekdayOf, type Tone, type Verdict } from "../../shared/analytics";
+import { STAGES, TARGET_ROI, aud, daily, dayNum, group, niceDate, pct, plural, priceBands, products, totals, verdict, weekdayOf, type Insight, type Tone, type Verdict } from "../../shared/analytics";
 import { BarList, Heatmap, Ring } from "../components/charts";
-import { Card, Empty, InsightCard, OrderList, StagePill } from "../components/ui";
+import { Card, Empty, InsightCard, InsightRow, OrderList, StagePill } from "../components/ui";
 import { Photo } from "../photos";
-import type { View } from "./ctx";
+import { ASK_AI, type View } from "./ctx";
 import { STAGE_COLOR, STAGE_ORDER } from "./Overview";
 
 const GROUPS: { id: Verdict; name: string; why: string; todo: string; Icon: typeof Tag; color: string }[] = [
@@ -50,25 +50,53 @@ export function Products(v: View) {
   );
 }
 
+const SORTS = { profit: "Most profit", orders: "Most orders", sales: "Spent the most", last: "Newest first" } as const;
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase() || "?";
+
 export function Customers(v: View) {
-  const states = group(v.orders, (o) => o.state);
+  const [q, setQ] = useState("");
+  const [state, setState] = useState("");
+  const [by, setBy] = useState<keyof typeof SORTS>("profit");
+  const [shown, setShown] = useState(50);
+  const states = group(v.orders, (o) => o.state), most = Math.max(1, ...states.map((s) => s.orders));
   const buyers = useMemo(() => {
     const m = new Map<string, typeof v.orders>();
     for (const o of v.orders) { const k = o.ebayUser || o.customer; if (k) m.set(k, [...(m.get(k) ?? []), o]); }
-    return [...m].map(([user, os]) => ({ user, os, t: totals(os) })).sort((a, b) => b.t.orders - a.t.orders || b.t.profit - a.t.profit);
+    return [...m].map(([user, l]) => { const os = [...l].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")); return { user, os, t: totals(os), last: os[0].date ?? "" }; });
   }, [v.orders]);
-  const repeat = buyers.filter((b) => b.os.length > 1);
+  const repeat = buyers.filter((b) => b.os.length > 1).length, t = totals(v.orders);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = buyers.filter((b) => (!state || b.os.some((o) => o.state === state)) && words.every((w) => `${b.os[0].customer} ${b.user} ${b.os.map((o) => o.title).join(" ")}`.toLowerCase().includes(w)))
+    .sort((a, b) => (by === "last" ? b.last.localeCompare(a.last) : b.t[by] - a.t[by]) || b.t.profit - a.t.profit);
+  const facts = [["Buyers", buyers.length.toLocaleString(), ""], ["Came back", String(repeat), buyers.length ? `${pct(repeat / buyers.length)} of buyers` : ""], ["Average order", t.orders ? aud(t.sales / t.orders) : "–", "eBay price"], ["Profit per order", t.orders ? aud(t.profit / t.orders) : "–", "price minus source cost"]];
+  const open = (b: (typeof buyers)[0]) => (b.os.length === 1 ? v.open(b.os[0]) : v.show(b.os[0].customer || b.user, b.os));
+  const reset = () => setShown(50);
   return (
     <>
-      <div className="grid-1-1">
-        <Card title="Orders by state"><BarList short rows={states.map((s) => ({ name: s.name, value: s.orders, label: String(s.orders), tip: `${s.name}: ${s.orders} orders`, onClick: () => v.show(s.name, v.orders.filter((o) => o.state === s.name)) }))} /></Card>
-        <Card title="Profit per order by state" note="AUD">{<BarList short rows={states.map((s) => ({ name: s.name, value: s.profit / s.orders, label: aud(s.profit / s.orders), tip: `${s.name}: ${aud(s.profit)} from ${s.orders} orders` }))} />}</Card>
+      <dl className="facts card">{facts.map(([k, x, n]) => <div key={k}><dt>{k}</dt><dd>{x}</dd>{n && <span>{n}</span>}</div>)}</dl>
+      <div className="people">
+        <Card title="Where they live" note="Pick a state to see its buyers">
+          <ul className="states">{states.map((s) => <li key={s.name}><button aria-pressed={state === s.name} onClick={() => { setState(state === s.name ? "" : s.name); reset(); }}>
+            <b>{s.name}</b><span>{plural(s.orders, "order")}</span>
+            <span className="bar-track"><span className="bar" style={{ width: `${(s.orders / most) * 100}%`, minWidth: 8 }} /></span>
+            <small>{pct(s.orders / (t.orders || 1), 0)} of orders</small><small>{aud(s.profit / s.orders)} profit each</small>
+          </button></li>)}</ul>
+        </Card>
+        <section className="card orders buyers">
+          <div className="card-head"><div><h2>{state ? `Buyers in ${state}` : "Buyers"}</h2><p>{rows.length === buyers.length ? "Everyone who ordered in this period" : `${rows.length} of ${plural(buyers.length, "buyer")}`}</p></div>
+            {state && <button className="chip" onClick={() => { setState(""); reset(); }}>{state}<X size={14} aria-label="Remove filter" /></button>}
+            <div className="toolbar tight"><input type="search" aria-label="Search buyers" placeholder="Search name or product" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} /><select aria-label="Sort buyers" value={by} onChange={(e) => { setBy(e.target.value as typeof by); reset(); }}>{Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+          </div>
+          {!rows.length ? <Empty title="No buyers match">Try another name or state.</Empty> : v.mobile ? <ul className="olist">{rows.slice(0, shown).map((b) => <li key={b.user}><button onClick={() => open(b)}><span className="avatar" aria-hidden>{initials(b.os[0].customer)}</span><span className="o-main"><span className="o-title">{b.os[0].customer || b.user}</span><span className="o-meta">{b.os.length > 1 && <span className="again">{b.os.length} orders</span>}<span>{b.os[0].state}{b.last && `, ${niceDate(b.last)}`}</span></span></span><span className="o-side"><b className={b.t.profit < 0 ? "neg" : ""}>{aud(b.t.profit)}</b><small>of {aud(b.t.sales)}</small></span></button></li>)}</ul> :
+          <div className="scroll table-wrap"><table className="big-table"><colgroup><col style={{ width: "29%" }} /><col /><col style={{ width: 66 }} /><col style={{ width: 74 }} /><col style={{ width: 82 }} /><col style={{ width: 82 }} /></colgroup>
+            <thead><tr><th>Buyer</th><th>Bought</th><th>State</th><th>Date</th><th className="num">Spent</th><th className="num">Profit</th></tr></thead>
+            <tbody>{rows.slice(0, shown).map((b) => <tr key={b.user} tabIndex={0} onClick={() => open(b)} onKeyDown={(e) => e.key === "Enter" && open(b)}>
+              <td><span className="prod"><span className="avatar" aria-hidden>{initials(b.os[0].customer)}</span><span className="two"><span className="title-cell">{b.os[0].customer || "No name"}</span><small>{b.os[0].ebayUser || "No eBay name"}</small></span></span></td>
+              <td><span className="prod bought"><Photo o={b.os[0]} /><span className="two"><span className="title-cell" title={b.os[0].title}>{b.os[0].title}</span>{b.os.length > 1 && <small><span className="again">{b.os.length} orders</span></small>}</span></span></td>
+              <td>{b.os[0].state}</td><td className="c-date">{b.last ? niceDate(b.last) : "–"}</td><td className="num c-sale">{aud(b.t.sales)}</td><td className={`num c-profit ${b.t.profit < 0 ? "neg" : ""}`}>{aud(b.t.profit)}</td></tr>)}</tbody></table></div>}
+          {rows.length > shown && <button className="more" onClick={() => setShown(shown + 50)}>{rows.length - shown > 50 ? `Show 50 more of ${rows.length - shown}` : `Show the last ${rows.length - shown}`}</button>}
+        </section>
       </div>
-      <Card title="Buyers" note={`${buyers.length} buyers, ${repeat.length} came back for more than one order`}>
-        <div className="scroll table-wrap"><table className="big-table"><thead><tr><th>Name</th><th className="m-hide">eBay user</th><th>State</th><th className="num">Orders</th><th className="num m-hide">Sales</th><th className="num">Profit</th></tr></thead>
-          <tbody>{buyers.slice(0, 100).map((b) => { const open = () => (b.os.length === 1 ? v.open(b.os[0]) : v.show(b.os[0].customer || b.user, b.os)); return <tr key={b.user} tabIndex={0} onClick={open} onKeyDown={(e) => e.key === "Enter" && open()}><td>{b.os[0].customer || "–"}</td><td className="mono m-hide">{b.os[0].ebayUser || "–"}</td><td>{b.os[0].state}</td><td className="num">{b.t.orders}</td><td className="num m-hide">{aud(b.t.sales)}</td><td className={`num ${b.t.profit < 0 ? "neg" : ""}`}>{aud(b.t.profit)}</td></tr>; })}</tbody></table></div>
-        {buyers.length > 100 && <p className="muted small pad">Showing the top 100. Search the Orders page for anyone else.</p>}
-      </Card>
     </>
   );
 }
@@ -97,11 +125,18 @@ export function Fulfilment(v: View) {
 }
 
 const FILTERS: [Tone | "", string][] = [["", "All"], ["critical", "Fix now"], ["opportunity", "Opportunities"], ["warning", "Check"], ["positive", "Going well"]];
+const SECTIONS: { tone: Tone; name: string; why: string; Icon: typeof Tag }[] = [
+  { tone: "critical", name: "Do these first", why: "Costing you money or keeping a customer waiting.", Icon: CircleAlert },
+  { tone: "opportunity", name: "Ways to earn more", why: "Prices and suppliers with room to improve.", Icon: TrendingUp },
+  { tone: "warning", name: "Worth checking", why: "Not urgent, but worth a look this week.", Icon: ListChecks },
+  { tone: "positive", name: "Going well", why: "Keep doing more of this.", Icon: ThumbsUp },
+];
+
 export function Insights(v: View) {
   const [tone, setTone] = useState<Tone | "">("");
   const [raise, setRaise] = useState(5);
   const [lost, setLost] = useState(5);
-  const list = v.list.filter((i) => !tone || i.tone === tone);
+  const ask = ASK_AI ? (x: Insight) => v.ask(`Tell me more about this finding and what to do: "${x.title}". ${x.detail}`) : undefined;
   const d = daily(v.orders), base = d.length ? dayNum(d[0].date) - weekdayOf(d[0].date) : 0;
   const thin = v.orders.filter((o) => o.sale && o.cost && o.roi !== null && o.roi < TARGET_ROI && o.stage !== "refunded" && o.stage !== "cancelled");
   const tt = totals(thin), after = (tt.sales * (1 + raise / 100) - tt.cost) * (1 - lost / 100), gain = after - tt.profit;
@@ -111,9 +146,21 @@ export function Insights(v: View) {
         <div className="tabs" role="group" aria-label="Filter suggestions">{FILTERS.map(([t, l]) => { const c = v.list.filter((i) => !t || i.tone === t).length; return <button key={l} aria-pressed={tone === t} onClick={() => setTone(t)}>{l} <span>{c}</span></button>; })}</div>
         <p className="muted small">Calculated from your orders, updated with the sheet.</p>
       </div>
-      {list.length ? <div className="insights">{list.map((i) => <InsightCard key={i.id} i={i} onOpen={v.showInsight} onAsk={(x) => v.ask(`Tell me more about this finding and what to do: "${x.title}". ${x.detail}`)} />)}</div> : <Card><Empty title="Nothing here">No findings of this kind for {v.label}.</Empty></Card>}
-      <div className="grid-1-1">
+      {SECTIONS.filter((x) => !tone || x.tone === tone).map(({ tone: k, name, why, Icon }) => {
+        const found = v.list.filter((i) => i.tone === k);
+        if (!found.length) return tone ? <Card key={k}><Empty title="Nothing here">No findings of this kind for {v.label}.</Empty></Card> : null;
+        return (
+          <section key={k} className={`i-group g-${k}`} aria-label={name}>
+            <header><i aria-hidden><Icon size={16} /></i><h2>{name}</h2><em>{found.length}</em><p>{why}</p></header>
+            {k === "opportunity" ? <div className="insights">{found.map((i) => <InsightCard key={i.id} i={i} onOpen={v.showInsight} onAsk={ask} photo={/^(price|source):/.test(i.id) ? <Photo o={v.orders.find((o) => o.key === i.keys[0])} /> : undefined} />)}</div>
+              : <ul className="card i-rows">{[...found].sort((a, b) => a.area.localeCompare(b.area)).map((i) => <InsightRow key={i.id} i={i} onOpen={v.showInsight} onAsk={ask} />)}</ul>}
+          </section>);
+      })}
+      <section className="i-group" aria-label="Your selling patterns">
+      <header><i aria-hidden><ChartColumn size={16} /></i><h2>Your selling patterns</h2><p>When orders come in, which prices pay, and what a price rise could do.</p></header>
+      <div className="grid-3">
         <Card title="When orders come in" note="Orders per day, one column per week"><Heatmap days={d.map((x) => ({ date: x.date, value: x.orders, row: weekdayOf(x.date), col: Math.floor((dayNum(x.date) - base) / 7), tip: `${niceDate(x.date)}: ${plural(x.orders, "order")}, ${aud(x.profit)} profit` }))} /></Card>
+        <Card title="Return by price band" note="Average ROI by eBay price"><BarList short rows={priceBands(v.orders).filter((b) => b.orders).map((b) => ({ name: b.name, value: b.roi ?? 0, label: pct(b.roi), tip: `${b.name}: ${b.orders} orders, ${aud(b.profit)} profit` }))} /></Card>
         <Card title="What if you raised thin prices?" note={`${plural(thin.length, "order")} under ${TARGET_ROI * 100}% ROI made ${aud(tt.profit)}`}>
           <div className="sim">
             <label>Raise price by <b>{raise}%</b><input type="range" min={0} max={30} value={raise} onChange={(e) => setRaise(Number(e.target.value))} /></label>
@@ -123,7 +170,7 @@ export function Insights(v: View) {
           </div>
         </Card>
       </div>
-      <Card title="Return by price band" note="Average ROI by eBay price"><BarList short rows={priceBands(v.orders).filter((b) => b.orders).map((b) => ({ name: b.name, value: b.roi ?? 0, label: pct(b.roi), tip: `${b.name}: ${b.orders} orders, ${aud(b.profit)} profit` }))} /></Card>
+      </section>
     </>
   );
 }

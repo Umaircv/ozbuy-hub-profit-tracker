@@ -31,20 +31,36 @@ export function ToneTag({ tone }: { tone: Tone }) {
   return <span className={`tone t-${tone}`}><Icon size={14} aria-hidden />{label}</span>;
 }
 
-export function InsightCard({ i, onOpen, onAsk }: { i: Insight; onOpen(i: Insight): void; onAsk?(i: Insight): void }) {
+interface InsightProps { i: Insight; onOpen(i: Insight): void; onAsk?(i: Insight): void; photo?: ReactNode }
+const Open = ({ i, onOpen }: InsightProps) => (i.keys.length > 0 ? <button className="link" onClick={() => onOpen(i)}>{i.keys.length === 1 ? "See the order" : `See ${i.keys.length} orders`}</button> : null);
+
+export function InsightCard({ photo, ...p }: InsightProps) {
+  const { i, onAsk } = p;
   return (
-    <article className="insight">
-      <div className="insight-top"><ToneTag tone={i.tone} /><span className="muted">{i.area}</span></div>
-      <h3>{i.title}</h3>
+    <article className={`insight i-${i.tone}`}>
+      <div className="insight-title">{photo}<div><span className="area">{i.area}</span><h3>{i.title}</h3></div></div>
       <p>{i.detail}</p>
       <p className="do">{i.action}</p>
       <footer>
         {i.impact !== null && <span className="impact"><b>{aud(i.impact)}</b> {i.impactNote}</span>}
         <span className="grow" />
         {onAsk && <button className="link" onClick={() => onAsk(i)}>Ask AI</button>}
-        {i.keys.length > 0 && <button className="link" onClick={() => onOpen(i)}>{i.keys.length === 1 ? "See the order" : `See ${i.keys.length} orders`}</button>}
+        <Open {...p} />
       </footer>
     </article>
+  );
+}
+
+/** One finding on one line, for the long tail of things to check. */
+export function InsightRow(p: InsightProps) {
+  const { i, onAsk } = p;
+  return (
+    <li className="i-row">
+      <span className="area">{i.area}</span>
+      <div><h3>{i.title}</h3><p>{i.detail}</p></div>
+      <p className="do">{i.action}</p>
+      <span className="i-acts">{i.impact !== null && <span className="i-sum" title={i.impactNote}><b>{aud(i.impact)}</b> {i.impactNote}</span>}{onAsk && <button className="link" onClick={() => onAsk(i)}>Ask AI</button>}<Open {...p} /></span>
+    </li>
   );
 }
 

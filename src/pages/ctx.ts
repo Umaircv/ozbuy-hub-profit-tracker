@@ -1,6 +1,9 @@
 import type { Insight } from "../../shared/analytics";
 import type { DataResponse, Order, Period } from "../../shared/types";
 
+/** The AI chat is switched off for now. Set to true to bring back every Ask AI button and Ctrl+K. */
+export const ASK_AI: boolean = false;
+
 export interface Focus { label: string; keys: Set<string> }
 export interface View {
   data: DataResponse;
