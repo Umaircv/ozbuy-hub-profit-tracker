@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, Ellipsis, ExternalLink, Flame, LayoutDashboard, Link2, Megaphone, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
+import { BriefcaseBusiness, Check, ExternalLink, Flame, LayoutDashboard, Link2, Megaphone, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
@@ -17,7 +17,6 @@ import { PhotoProvider, usePhotos } from "./photos";
 import { useLive } from "./useLive";
 
 const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb], ["leads", "Leads", Megaphone], ["dropshipping", "Dropshipping", Flame], ["portfolio", "Portfolio", BriefcaseBusiness]] as const;
-const ON_BAR: string[] = ["overview", "orders", "products", "fulfilment", "insights"]; // on phones the rest sit under More
 const NO_DATES: string[] = ["leads", "portfolio"]; // pages that do not read the sheet
 const Portfolio = lazy(() => import("./portfolio/Portfolio"));
 const TINT: Record<string, string> = { overview: "#12a070", orders: "#2f7df6", products: "#f2872c", customers: "#8a5cf0", fulfilment: "#0f9fb3", insights: "#e8a90c", portfolio: "#e0457b", leads: "#0866ff", dropshipping: "#f0542c" };
@@ -75,14 +74,19 @@ export function App() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [product, setProduct] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
-  const [more, setMore] = useState(false);
   const theme = useTheme();
   const mobile = useMobile();
-  const main = useRef<HTMLElement>(null);
+  const main = useRef<HTMLElement>(null), menu = useRef<HTMLElement>(null);
 
   useEffect(() => { const f = () => { setPage(pageFromHash()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (ASK_AI && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setChat((c) => (c ? null : { first: null })); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   useEffect(() => { if (!change) return; const t = setTimeout(live.clearChange, 9000); return () => clearTimeout(t); }, [change]); // eslint-disable-line
+  // On phones the menu is one row that slides sideways: keep the open page in the middle of it.
+  const ready = !!data;
+  useEffect(() => {
+    const n = menu.current, a = n?.querySelector<HTMLElement>("[aria-current]");
+    if (n && a) n.scrollTo({ left: a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [page, ready, mobile]);
   const go = useCallback((p: string) => { location.hash = `/${p}`; }, []);
 
   const today = todayInSydney();
@@ -113,8 +117,7 @@ export function App() {
   };
   const current = PAGES.find(([id]) => id === page)!;
   const opened = detail ? data.orders.find((o) => o.key === detail) : undefined;
-  const nav = (id: string) => { setMore(false); if (id === "orders") setFocus(null); go(id); };
-  const bar = mobile ? PAGES.filter(([id]) => ON_BAR.includes(id)) : PAGES, rest = PAGES.filter(([id]) => !ON_BAR.includes(id)), at = bar.findIndex(([id]) => id === page);
+  const nav = (id: string) => { if (id === "orders") setFocus(null); go(id); };
   const flip = () => theme.set(theme.dark ? "light" : "dark");
   const themeName = theme.dark ? "Light mode" : "Dark mode", ThemeIcon = theme.dark ? Moon : Sun;
   const signOut = async () => { setSettings(false); await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); };
@@ -126,7 +129,7 @@ export function App() {
     <PhotoProvider value={photos}><div className="app">
       <aside className="side">
         <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
-        <nav aria-label="Pages" style={{ "--at": at < 0 ? bar.length : at } as CSSProperties}>{bar.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{mobile && id === "insights" ? "Insights" : name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}{mobile && <button aria-haspopup="dialog" aria-current={at < 0 ? "page" : undefined} onClick={() => setMore(true)}><Ellipsis size={18} aria-hidden /><span>More</span></button>}</nav>
+        <nav aria-label="Pages" ref={menu}>{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
         <div className="side-foot">
           <InstallButton />
           <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" title={themeName} onClick={flip}><i className="tile" aria-hidden style={{ "--t": "#5b5fd6" } as CSSProperties}><ThemeIcon size={17} /></i><span>Dark mode</span><span className="switch" aria-hidden /></button>
@@ -162,7 +165,6 @@ export function App() {
       {!change && <InstallBanner />}
       {opened && <Drawer key={detail} label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} all={data.orders} onProduct={(n) => { setDetail(null); setProduct(n); }} /></Drawer>}
       {product && productOrders.length > 0 && !opened && <Drawer label="Product details" onClose={() => setProduct(null)}><ProductDetail name={productOrders[0].title} orders={productOrders} label={ofProduct.length ? label : "All months"} onOrders={() => { if (!ofProduct.length) { setMonth("all"); setRange("all"); } setProduct(null); show(productOrders[0].title, productOrders); }} /></Drawer>}
-      {more && <Drawer label="More pages" onClose={() => setMore(false)}><div className="detail"><h2>More</h2><nav className="all-pages" aria-label="More pages">{rest.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={22} /></i>{name}</a>)}</nav></div></Drawer>}
       {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings onSignOut={signOut} /></Drawer>}
       {ASK_AI && chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
     </div></PhotoProvider>
