@@ -1,10 +1,11 @@
-import { ArrowRight, AtSign, ChevronDown, MapPin, MessageCircle, Package, Palette, Phone, ShoppingBag, Store, Tag, Video } from "lucide-react";
+import { ArrowRight, AtSign, ChevronDown, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { FAQ, INSTAGRAM, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
 import brisbane from "./brisbane.webp";
 import car from "./car.webp";
 import coffee from "./coffee.webp";
 import founder from "./founder.webp";
+import { LOGOS } from "./logos";
 import manly from "./manly.webp";
 import melbourne from "./melbourne.webp";
 import night from "./night.webp";
@@ -12,11 +13,10 @@ import opera from "./opera.webp";
 import "./portfolio.css";
 import { profitOf } from "./profit";
 
-const LOOK = { ebay: [Tag, "#2f7df6"], amazon: [Package, "#f2872c"], tiktok: [Video, "#e0457b"], walmart: [Store, "#0f9fb3"], etsy: [Palette, "#8a5cf0"], shopify: [ShoppingBag, "#12a070"] } as const;
-/** Deeper versions of the same colours, so white text stays easy to read on them. */
-const DEEP = { ebay: "#1f5fd0", amazon: "#b4540a", tiktok: "#c22f63", walmart: "#0b7485", etsy: "#6d3fdb", shopify: "#0b7a54" } as const;
+/** Panel colours: close to each brand, and dark enough for white text. */
+const DEEP = { ebay: "#1f5fd0", amazon: "#3b4b60", tiktok: "#b8224e", walmart: "#0053e2", etsy: "#bf430c", shopify: "#4a7a1f" } as const;
 type ServiceId = (typeof SERVICES)[number]["id"];
-const HELLO = "Hi OZBUY HUB, I would like to talk about my online store.";
+const HELLO = "Hi, I would like to talk about my online store.";
 const NAV = [["services", "Services"], ["profit", "Profit check"], ["training", "Training"], ["about", "About"], ["contact", "Contact"]] as const;
 const PHOTOS: [string, number, number, string, string][] = [
   [melbourne, 1000, 1250, "Melbourne", "The founder sitting opposite Flinders Street Station in Melbourne"],
@@ -29,7 +29,8 @@ const PHOTOS: [string, number, number, string, string][] = [
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const tel = `tel:${PHONE.replace(/ /g, "")}`;
 const gbp = (n: number) => `${n < 0 ? "-" : ""}£${Math.abs(n).toFixed(2)}`;
-const Tile = ({ id, size = 22 }: { id: ServiceId; size?: number }) => { const [Icon, color] = LOOK[id]; return <i className="tile" aria-hidden style={{ "--t": color } as CSSProperties}><Icon size={size} /></i>; };
+const Tile = ({ id }: { id: ServiceId }) => <i className={`tile ${id}`} aria-hidden><svg viewBox={LOGOS[id].box}>{LOGOS[id].paths.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}</svg></i>;
+const Brand = () => <span className="pf-brand"><img src="/store.svg" alt="" width={34} height={34} />Seller Services</span>;
 
 function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
   const list = useRef<HTMLDivElement>(null), s = SERVICES.find((x) => x.id === id)!;
@@ -43,9 +44,9 @@ function Services({ id, pick }: { id: ServiceId; pick(id: ServiceId): void }) {
       <div className="pf-tabs" role="tablist" aria-label="Marketplaces" ref={list} onKeyDown={keys}>{SERVICES.map((x) => (
         <button key={x.id} role="tab" id={`tab-${x.id}`} aria-selected={x.id === id} aria-controls="pf-panel" tabIndex={x.id === id ? 0 : -1} onClick={() => pick(x.id)}><Tile id={x.id} /><span>{x.name}</span><ArrowRight size={20} aria-hidden /></button>))}</div>
       <div className="pf-panel" id="pf-panel" role="tabpanel" aria-labelledby={`tab-${id}`} key={id} style={{ "--t": DEEP[id] } as CSSProperties}>
-        <div className="pf-panel-top"><h3>{s.name}</h3><p>{s.line}</p></div>
+        <div className="pf-panel-top"><Tile id={s.id} /><h3>{s.name}</h3><p>{s.line}</p></div>
         <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
-        <a className="btn" href={whatsapp(`Hi OZBUY HUB, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a>
+        <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a>
       </div>
     </div>
   );
@@ -75,7 +76,7 @@ function Enquiry() {
   return (
     <form className="pf-form" onSubmit={(e) => {
       e.preventDefault();
-      const lines = [`Hi OZBUY HUB, my name is ${f.name.trim()}.`, `I need help with: ${f.service}`, f.stage && `Where I am now: ${f.stage}`, f.note.trim()];
+      const lines = [`Hi, my name is ${f.name.trim()}.`, `I need help with: ${f.service}`, f.stage && `Where I am now: ${f.stage}`, f.note.trim()];
       window.open(whatsapp(lines.filter(Boolean).join("\n")), "_blank", "noopener");
     }}>
       <label>Your name<input required autoComplete="name" value={f.name} onChange={on("name")} /></label>
@@ -99,7 +100,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
   const Title = inside ? "h2" : "h1";
   return (
     <div className={`pf ${inside ? "inside" : ""}`} ref={root}>
-      {!inside && <header className="pf-nav"><span className="pf-brand"><img src="/icon.svg" alt="" width={34} height={34} />OZBUY HUB</span>
+      {!inside && <header className="pf-nav"><Brand />
         <nav aria-label="Sections">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
         <a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={17} aria-hidden />WhatsApp</a></header>}
 
@@ -110,8 +111,8 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See services</button></div>
         </div>
         <div className="pf-stage">
-          <img src={founder} width={688} height={1149} alt="The founder of OZBUY HUB in a blue shirt and sunglasses" />
-          {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} size={18} />{s.name}</button>)}
+          <img src={founder} width={688} height={1149} alt="The founder in a blue shirt and sunglasses" />
+          {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} />{s.name}</button>)}
         </div>
       </section>
 
@@ -125,11 +126,11 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <ol>{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><h4>{t}</h4><p>{d}</p></li>)}</ol></div>
         <div className="pf-full"><img src={coffee} width={1200} height={1440} loading="lazy" alt="The founder with a coffee, high above Sydney Harbour and its bridge" />
           <div className="card"><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p><Fold items={TOPICS} name="pf-topic" />
-            <a className="btn" href={whatsapp("Hi OZBUY HUB, I would like to join the eBay training.")} {...out}><MessageCircle size={18} aria-hidden />Ask about joining</a></div></div>
+            <a className="btn" href={whatsapp("Hi, I would like to join the eBay training.")} {...out}><MessageCircle size={18} aria-hidden />Ask about joining</a></div></div>
       </section>
 
       <section id="pf-about" className="pf-part">
-        <Head title="Meet the founder">OZBUY HUB sells to buyers across Australia on eBay. The help on this page comes from that daily work: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</Head>
+        <Head title="Meet the founder">We sell to buyers across Australia on eBay. The help on this page comes from that daily work: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</Head>
         <div className="pf-photos">{PHOTOS.map(([src, w, h, place, alt]) => (
           <figure key={src}><img src={src} width={w} height={h} loading="lazy" alt={alt} />{place && <figcaption><MapPin size={15} aria-hidden />{place}</figcaption>}</figure>))}</div>
         <div className="pf-more"><p>Follow the journey, and ask your questions about selling online.</p><a className="btn soft" href={`https://www.instagram.com/${INSTAGRAM}/`} {...out}><AtSign size={18} aria-hidden />{INSTAGRAM} on Instagram</a></div>
@@ -150,10 +151,10 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
         <div className="pf-faq">{FAQ.map(([q, a]) => <div className="card" key={q}><h4>{q}</h4><p>{a}</p></div>)}</div></section>
 
       <footer className="pf-foot">
-        <div><span className="pf-brand"><img src="/icon.svg" alt="" width={34} height={34} />OZBUY HUB</span>
+        <div><Brand />
           <nav aria-label="Footer">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
           <a href={tel}>{PHONE}</a></div>
-        <p>OZBUY HUB is an independent business. eBay, Amazon, TikTok Shop, Walmart, Etsy and Shopify are trademarks of their owners, and none of them sponsors or endorses this page.</p></footer>
+        <p>This is an independent business. eBay, Amazon, TikTok Shop, Walmart, Etsy and Shopify are trademarks of their owners, and none of them sponsors or endorses this page.</p></footer>
       {!inside && <div className="pf-bar"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={tel}><Phone size={17} aria-hidden />Call</a></div>}
     </div>
   );
