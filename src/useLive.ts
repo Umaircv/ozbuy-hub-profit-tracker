@@ -53,7 +53,7 @@ export function useLive() {
       setCheckedAt(Number(r.headers.get("x-fetched-at")) || Date.now());
       setError(null);
     } catch (e) {
-      setError(e instanceof TypeError ? "No connection. Showing the last data loaded." : e instanceof Error ? e.message : "Could not load the sheet.");
+      setError(e instanceof TypeError ? prev.current ? "No connection. Showing the last data loaded." : "You're offline. Connect to the internet to see your orders." : e instanceof Error ? e.message : "Could not load the sheet.");
       if (!prev.current) setAuth((a) => (a === "checking" ? "in" : a));
     } finally {
       running.current = false;

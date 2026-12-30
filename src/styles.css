@@ -124,3 +124,8 @@ table { border-collapse: separate; border-spacing: 0; width: 100%; } th { font-w
   .insights { grid-template-columns: minmax(0, 1fr); } .latest button { grid-template-columns: 50px minmax(0, 1fr) 62px; } .latest .pill { display: none; } .toast { bottom: 80px; width: calc(100vw - 28px); } .toast div { flex: 1; } .insight-head .tabs { overflow-x: auto; max-width: 100%; } .card-head:has(.toolbar) { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+
+.install { position: fixed; z-index: 15; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 28px)); display: grid; grid-template-columns: 48px 1fr 34px; gap: 14px; padding: 16px 12px 16px 16px; border-radius: 20px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), var(--shadow); animation: rise .35s cubic-bezier(.2,.8,.2,1); } @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+.install img { border-radius: 12px; } .install b { font-weight: 620; } .install p, .install li { color: var(--ink2); } .install li b { color: var(--ink); } .install ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 5px; } .install li svg { vertical-align: -3px; color: var(--accent); } .install-do { display: flex; gap: 6px; margin-top: 12px; }
+@media (max-width: 700px) { .install { right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); } .login ~ .install { bottom: calc(14px + env(safe-area-inset-bottom)); } }
+@media (max-width: 700px) and (max-height: 700px) { .login:has(~ .install) { place-items: start center; } }

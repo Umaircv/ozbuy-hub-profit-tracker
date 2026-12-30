@@ -41,6 +41,15 @@ Until `GOOGLE_SERVICE_ACCOUNT` is set, it reads the sheet through its public lin
 
 Findings on the AI insights page are calculated in `shared/analytics.ts`. Ask AI uses the OpenAI model named in `OPENAI_MODEL` (`wrangler.jsonc`). It receives products, prices, dates, states and order IDs. Customer names, addresses, phone numbers, notes and tracking text are never sent.
 
+## Install as an app
+
+Open the link on a phone and the dashboard offers to install itself.
+
+- **Android (Chrome):** tap **Install**.
+- **iPhone and iPad:** tap **Share**, then **Add to Home Screen**. Apple doesn't let websites install with one tap.
+
+Only the app's own files are stored on the phone. Order data is always loaded fresh, so it needs an internet connection.
+
 ## Run it locally
 
 ```

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
 import { Chat, type Msg } from "./components/Chat";
+import { InstallBanner, InstallButton } from "./components/Install";
 import { Drawer, Empty, OrderDetail } from "./components/ui";
 import type { Focus, View } from "./pages/ctx";
 import { Orders } from "./pages/Orders";
@@ -77,7 +78,7 @@ export function App() {
   const list = useMemo(() => (data ? insights(orders, range === "all" ? period : undefined, data.orders, today) : []), [data, orders, period, range, today]);
 
   if (live.auth === "checking") return <div className="boot" role="status">Loading your sheet</div>;
-  if (live.auth === "out") return <Login onDone={() => live.refresh(true)} />;
+  if (live.auth === "out") return <><Login onDone={() => live.refresh(true)} /><InstallBanner /></>;
   if (!data) return <main className="boot"><Empty title="Couldn't load the sheet">{live.error}</Empty><button className="btn" onClick={() => live.refresh(true)}>Try again</button></main>;
 
   const label = `${period?.label ?? "All months"}${range === "all" ? "" : `, ${RANGES.find(([r]) => r === range)![1].toLowerCase()}`}`;
@@ -100,6 +101,7 @@ export function App() {
         <div className="brand"><img src="/icon.svg" alt="" width={32} height={32} /><span>OZBUY HUB</span></div>
         <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><Icon size={18} aria-hidden /><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
         <div className="side-foot">
+          <InstallButton />
           <button onClick={flip}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
           <button onClick={async () => { await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); }}><LogOut size={17} /><span>Sign out</span></button>
         </div>
@@ -125,6 +127,7 @@ export function App() {
         </div>
       </main>
       {change && <div className="toast" role="status"><i aria-hidden /><div><b>Sheet updated</b><span>{[change.added.length && `${plural(change.added.length, "new order")}`, change.updated.length && `${plural(change.updated.length, "order")} changed`, change.removed && `${change.removed} removed`].filter(Boolean).join(", ")}</span></div>{change.keys.size > 0 && <button className="link" onClick={() => { setMonth("all"); setRange("all"); show("Just changed", [...change.added, ...change.updated]); }}>See</button>}<button className="icon-btn" aria-label="Dismiss" onClick={live.clearChange}><X size={15} /></button></div>}
+      {!change && <InstallBanner />}
       {opened && <Drawer label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} /></Drawer>}
       {chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
     </div>
