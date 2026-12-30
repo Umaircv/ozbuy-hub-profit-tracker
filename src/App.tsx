@@ -113,7 +113,7 @@ export function App() {
     <PhotoProvider value={photos}><div className="app">
       <aside className="side">
         <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
-        <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <nav aria-label="Pages" style={{ "--at": PAGES.findIndex(([id]) => id === page) } as CSSProperties}>{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><i className="tile" aria-hidden style={{ "--t": TINT[id] } as CSSProperties}><Icon size={18} /></i><span>{mobile && id === "insights" ? "Insights" : name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
         <div className="side-foot">
           <InstallButton />
           <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" title={themeName} onClick={flip}><i className="tile" aria-hidden style={{ "--t": "#5b5fd6" } as CSSProperties}><ThemeIcon size={17} /></i><span>Dark mode</span><span className="switch" aria-hidden /></button>

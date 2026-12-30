@@ -316,3 +316,14 @@ select { appearance: none; -webkit-appearance: none; padding: 0 32px 0 13px; bac
 @media (max-width: 700px) { .waits button { height: 42px; } .waits span { white-space: nowrap; } }
 @media (max-width: 700px) { .queue .olist button { grid-template-columns: 60px minmax(0, 1fr) auto; } .waits i.late, .wait.late { order: 0; } .queue .o-meta > .pill { white-space: nowrap; } }
 @media (max-width: 360px) { .queue .olist button { grid-template-columns: 48px minmax(0, 1fr) auto; } }
+
+/* Phone menu: a quiet bar, one marker that slides to the open page, and content that fades out beneath it */
+@media (max-width: 700px) {
+  .app::after { content: ""; position: fixed; z-index: 9; inset: auto 0 0; height: calc(116px + env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(to top, var(--page) 30%, color-mix(in srgb, var(--page) 82%, transparent) 58%, transparent); }
+  .side { inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); padding: 6px; border-radius: 26px; background: rgb(255 255 255 / .86); box-shadow: 0 0 0 .5px rgb(16 50 40 / .14), 0 12px 28px -12px rgb(16 50 40 / .35); } .side::after, .topbar::after { display: none; } :root[data-theme="dark"] .side { background: rgb(28 35 33 / .88); box-shadow: 0 0 0 .5px rgb(255 255 255 / .13), 0 14px 30px -12px rgb(0 0 0 / .8); }
+  .side nav { position: relative; } .side nav::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / 6); border-radius: 20px; background: color-mix(in srgb, var(--accent) 13%, transparent); transform: translateX(calc(var(--at) * 100%)); transition: transform .34s cubic-bezier(.3, 1.2, .4, 1); }
+  .side a { position: relative; height: 54px; gap: 4px; border-radius: 20px; } .side a:hover { background: none; color: var(--ink2); } .side a[aria-current], .side a[aria-current]:hover { background: none; box-shadow: none; color: var(--accent); } .side a span { font-size: 10.5px; font-weight: 500; } .side a[aria-current] span { font-weight: 650; } .side a svg { display: block; width: 22px; height: 22px; transition: transform .2s; } .side a:active svg { transform: scale(.86); }
+  .side em { top: 2px; right: auto; left: calc(50% + 8px); min-width: 16px; padding: 0 4px; font-size: 10.5px; line-height: 16px; box-shadow: 0 0 0 2px #fff; } :root[data-theme="dark"] .side em { box-shadow: 0 0 0 2px #1c2321; }
+}
+@media (max-width: 350px) { .side a span { font-size: 9px; } }
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) { .side nav::before, .side a svg { transition: none; } }
