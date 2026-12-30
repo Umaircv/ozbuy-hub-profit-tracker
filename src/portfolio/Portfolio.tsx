@@ -1,18 +1,29 @@
 import { ArrowRight, AtSign, Check, ChevronDown, MapPin, MessageCircle, Package, Palette, Phone, ShoppingBag, Store, Tag, Video } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { FAQ, INSTAGRAM, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
+import brisbane from "./brisbane.webp";
+import car from "./car.webp";
+import coffee from "./coffee.webp";
 import founder from "./founder.webp";
-import miami from "./miami.webp";
+import manly from "./manly.webp";
+import melbourne from "./melbourne.webp";
+import night from "./night.webp";
+import opera from "./opera.webp";
 import "./portfolio.css";
 import { profitOf } from "./profit";
-import sunset from "./sunset.webp";
-import sydney from "./sydney.webp";
-import teaching from "./teaching.webp";
 
 const LOOK = { ebay: [Tag, "#2f7df6"], amazon: [Package, "#f2872c"], tiktok: [Video, "#e0457b"], walmart: [Store, "#0f9fb3"], etsy: [Palette, "#8a5cf0"], shopify: [ShoppingBag, "#12a070"] } as const;
 type ServiceId = (typeof SERVICES)[number]["id"];
 const HELLO = "Hi OZBUY HUB, I would like to talk about my online store.";
 const NAV = [["services", "Services"], ["profit", "Profit check"], ["training", "Training"], ["about", "About"], ["contact", "Contact"]] as const;
+const PHOTOS: [string, number, number, string, string][] = [
+  [melbourne, 860, 1684, "Melbourne", "The founder sitting opposite Flinders Street Station in Melbourne"],
+  [manly, 1270, 760, "Manly", "The founder walking along the beach promenade at Manly"],
+  [opera, 860, 1684, "Sydney", "The founder by the water with the Sydney Opera House behind"],
+  [car, 860, 950, "Sydney", "The founder next to a red car in front of the Sydney skyline"],
+  [night, 800, 685, "", "The founder at an outdoor venue at night"],
+  [brisbane, 800, 1430, "Brisbane", "The founder on a glass floor high above the Brisbane River"],
+];
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const tel = `tel:${PHONE.replace(/ /g, "")}`;
 const gbp = (n: number) => `${n < 0 ? "-" : ""}£${Math.abs(n).toFixed(2)}`;
@@ -96,7 +107,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <div className="pf-cta"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See services</button></div>
         </div>
         <div className="pf-stage">
-          <img src={founder} width={1080} height={1767} alt="The founder of OZBUY HUB, speaking into a small microphone" />
+          <img src={founder} width={664} height={1139} alt="The founder of OZBUY HUB in a blue shirt and sunglasses" />
           {SERVICES.map((s, i) => <button key={s.id} className={`pf-chip c${i}`} onClick={() => { setService(s.id); to("services"); }}><Tile id={s.id} size={18} />{s.name}</button>)}
         </div>
       </section>
@@ -109,7 +120,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
         <div className="pf-course pf-dark"><div className="pf-course-top"><div><h3>eBay UK advanced course</h3><p>For people who already know the basics and sell from the UK.</p></div>
           <dl><div><dd>4</dd><dt>weeks</dt></div><div><dd>20</dd><dt>classes</dt></div><div><dd>30</dd><dt>hours</dt></div></dl></div>
           <ol>{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><h4>{t}</h4><p>{d}</p></li>)}</ol></div>
-        <div className="pf-full"><img src={teaching} width={1100} height={1052} loading="lazy" alt="The founder explaining eBay selling to the camera" />
+        <div className="pf-full"><img src={coffee} width={1100} height={1100} loading="lazy" alt="The founder with a coffee, high above Sydney Harbour and its bridge" />
           <div><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p><Fold items={TOPICS} name="pf-topic" />
             <a className="btn" href={whatsapp("Hi OZBUY HUB, I would like to join the eBay training.")} {...out}><MessageCircle size={18} aria-hidden />Ask about joining</a></div></div>
       </section>
@@ -119,11 +130,8 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <p>OZBUY HUB sells to buyers across Australia on eBay. The help on this page comes from that daily work: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</p>
           <p>Follow the journey, and ask your questions about selling online, on Instagram.</p>
           <a className="btn soft" href={`https://www.instagram.com/${INSTAGRAM}/`} {...out}><AtSign size={18} aria-hidden />{INSTAGRAM} on Instagram</a></div>
-        <div className="pf-photos">
-          <figure><img src={sydney} width={1100} height={1684} loading="lazy" alt="The founder at Sydney Harbour with the Opera House behind" /><figcaption><MapPin size={15} aria-hidden />Sydney</figcaption></figure>
-          <figure><img src={miami} width={1100} height={1662} loading="lazy" alt="The founder at night in Brickell, Miami" /><figcaption><MapPin size={15} aria-hidden />Miami</figcaption></figure>
-          <figure><img src={sunset} width={1100} height={1772} loading="lazy" alt="The founder on a beach promenade at sunset" /></figure>
-        </div>
+        <div className="pf-photos">{PHOTOS.map(([src, w, h, place, alt], i) => (
+          <figure key={src} className={`p${i}`}><img src={src} width={w} height={h} loading="lazy" alt={alt} />{place && <figcaption><MapPin size={15} aria-hidden />{place}</figcaption>}</figure>))}</div>
       </section>
 
       <section id="pf-contact" className="pf-part pf-contact pf-dark">
