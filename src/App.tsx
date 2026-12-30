@@ -1,6 +1,6 @@
-import { LayoutDashboard, Moon, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
+import { CircleCheck, ClipboardPen, Clock, LayoutDashboard, Moon, PackagePlus, Package, ReceiptText, RefreshCw, Sparkles, Sun, SlidersHorizontal, Truck, Users, X, Lightbulb } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
+import { aud, dayNum, insights, plural, products, todayInSydney, totals } from "../shared/analytics";
 import type { Order } from "../shared/types";
 import { Chat, type Msg } from "./components/Chat";
 import { InstallBanner, InstallButton } from "./components/Install";
@@ -17,6 +17,8 @@ import { useLive } from "./useLive";
 
 const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb]] as const;
 const RANGES = [["all", "Whole month"], ["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"]] as const;
+/** Findings that are waiting on the user, short enough for the side panel. */
+const TODO = [["unplaced", "Place with supplier", PackagePlus], ["late", "Check delivery", Clock], ["gaps", "Fill date or price", ClipboardPen]] as const;
 const pageFromHash = () => PAGES.find(([id]) => id === location.hash.slice(2))?.[0] ?? "overview";
 
 function Login({ onDone }: { onDone(): void }) {
@@ -85,6 +87,9 @@ export function App() {
   }, [data, period, range]);
   const list = useMemo(() => (data ? insights(orders, range === "all" ? period : undefined, data.orders, today) : []), [data, orders, period, range, today]);
 
+  const months = useMemo(() => periods.slice(-4).reverse().map((p) => ({ p, profit: totals((data?.orders ?? []).filter((o) => o.period === p.id)).profit })), [data]); // eslint-disable-line
+  const counts = useMemo<Record<string, number>>(() => ({ orders: orders.length, products: products(orders).length, customers: new Set(orders.map((o) => o.ebayUser || o.customer).filter(Boolean)).size }), [orders]);
+
   if (live.auth === "checking") return <div className="boot" role="status">Loading your sheet</div>;
   if (live.auth === "out") return <><Login onDone={() => live.refresh(true)} /><InstallBanner /></>;
   if (!data) return <main className="boot"><Empty title="Couldn't load the sheet">{live.error}</Empty><button className="btn" onClick={() => live.refresh(true)}>Try again</button></main>;
@@ -105,17 +110,28 @@ export function App() {
   const signOut = async () => { setSettings(false); await fetch("/api/logout", { method: "POST" }).catch(() => null); void live.refresh(true); };
   const ofProduct = product ? orders.filter((o) => o.title.toLowerCase() === product.toLowerCase()) : [];
   const productOrders = ofProduct.length ? ofProduct : product ? data.orders.filter((o) => o.title.toLowerCase() === product.toLowerCase()) : [];
+  const best = Math.max(1, ...months.map((m) => m.profit));
+  const todo = TODO.flatMap(([id, name, Icon]) => { const i = list.find((x) => x.id === id); return i ? [{ i, name, Icon }] : []; });
   const pick = (id: string) => { setMonth(id); setFocus(null); };
 
   return (
     <PhotoProvider value={photos}><div className="app">
       <aside className="side">
-        <div className="brand"><img src="/icon.svg" alt="" width={32} height={32} /><span>OZBUY HUB</span></div>
-        <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><Icon size={18} aria-hidden /><span>{name}</span>{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
+        <nav aria-label="Pages">{PAGES.map(([id, name, Icon]) => <a key={id} href={`#/${id}`} aria-label={name} title={name} aria-current={page === id ? "page" : undefined} onClick={(e) => { e.preventDefault(); nav(id); }}><Icon size={18} aria-hidden /><span>{name}</span>{counts[id] !== undefined && <small className="count">{counts[id].toLocaleString()}</small>}{id === "insights" && list.some((i) => i.tone === "critical") && <em aria-label="need fixing">{list.filter((i) => i.tone === "critical").length}</em>}</a>)}</nav>
+        <section className="side-box side-months" aria-label="Profit by month">
+          <h2>Profit by month</h2>
+          {months.map(({ p, profit }) => <button key={p.id} aria-pressed={period?.id === p.id} title={`Show ${p.label}`} onClick={() => pick(p.id)}><span>{p.label.split(" ")[0]}</span><i aria-hidden><i style={{ width: `${Math.max(0, profit / best) * 100}%` }} /></i><b className={profit < 0 ? "neg" : ""}>{aud(profit)}</b></button>)}
+        </section>
+        <section className="side-box side-todo" aria-label="To do">
+          <h2>To do</h2>
+          {todo.map(({ i, name, Icon }) => <button key={i.id} className={`t-${i.tone}`} title={i.title} onClick={() => view.showInsight(i)}><Icon size={16} aria-hidden /><span>{name}</span><b>{i.keys.length}</b></button>)}
+          {!todo.length && <p><CircleCheck size={16} aria-hidden /> Nothing waiting on you</p>}
+        </section>
         <div className="side-foot">
           <InstallButton />
-          <button aria-label={themeName} title={themeName} onClick={flip}><ThemeIcon size={17} /><span>{themeName}</span></button>
-          <button aria-label="Settings" title="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={17} /><span>Settings</span></button>
+          <div className="foot-row"><button aria-label="Settings" title="Settings" onClick={() => setSettings(true)}><SlidersHorizontal size={17} /><span>Settings</span></button>
+          <button className="flip" aria-label={themeName} title={themeName} onClick={flip}><ThemeIcon size={17} /></button></div>
         </div>
       </aside>
       <main ref={main}>
