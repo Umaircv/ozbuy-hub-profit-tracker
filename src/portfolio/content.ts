@@ -3,13 +3,23 @@ export const PHONE = "+971 56 195 2429";
 export const INSTAGRAM = "yoursaraikibhira";
 export const whatsapp = (text: string) => `https://wa.me/${PHONE.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
+export const COUNTRIES = [
+  { id: "us", name: "USA", markets: ["ebay", "amazon", "tiktok", "shopify"], care: ["Delivery times across a very large country", "Sales tax and state rules", "Strong competition on price"], note: "" },
+  { id: "uk", name: "UK", markets: ["ebay", "amazon", "tiktok", "shopify"], care: ["VAT in your prices and fees", "The 14-day right to cancel online orders", "Honest stock location and delivery dates"], note: "" },
+  { id: "au", name: "Australia", markets: ["ebay", "amazon", "shopify"], care: ["GST in your prices and fees", "Buyer rights under Australian Consumer Law", "Postage over long distances"], note: "TikTok Shop is not open in Australia yet." },
+] as const;
+
 export const SERVICES = [
-  { id: "ebay", name: "eBay", line: "Seller accounts, listings and account health for eBay UK, USA and Australia.", points: ["Account setup and verification", "Product and supplier research", "Listings, titles and keywords", "Orders, returns and buyer cases"] },
-  { id: "amazon", name: "Amazon", line: "A seller account that is set up properly, with products checked before you spend.", points: ["Seller account setup", "Product research and profit checks", "Listings and photos", "Order and stock follow-up"] },
+  { id: "ebay", name: "eBay", line: "New and existing eBay stores, from the first listing to the daily orders.", points: ["Product and supplier research", "Listings, titles and keywords", "Orders, returns and buyer cases", "Account health and seller level"] },
+  { id: "amazon", name: "Amazon", line: "A seller account kept in order, with products checked before you spend.", points: ["Seller account setup", "Product research and profit checks", "Listings and photos", "Order and stock follow-up"] },
   { id: "tiktok", name: "TikTok Shop", line: "A shop ready for buyers who find products through short videos.", points: ["Shop setup", "Products that suit short video", "Listings and offers", "Orders and delivery"] },
-  { id: "walmart", name: "Walmart", line: "Reach buyers in the USA through Walmart Marketplace.", points: ["Seller application", "Product selection", "Prices and stock", "Order handling"] },
-  { id: "etsy", name: "Etsy", line: "For handmade, personalised and design-led products.", points: ["Shop setup", "Listings and photos", "Search tags", "Orders and messages"] },
   { id: "shopify", name: "Shopify", line: "Your own store, under your own name.", points: ["Store design", "Product pages", "Payments and delivery setup", "Launch checks"] },
+] as const;
+
+/** The daily work when we manage a store. */
+export const JOBS = [
+  ["Products", "Finding what sells and checking suppliers"], ["Listings", "Titles, photos, keywords and prices"], ["Profit", "Fees, postage and cost checked first"],
+  ["Orders", "Placing, tracking and delivery follow-up"], ["Buyers", "Messages, returns and refunds"], ["Account health", "Policies, defects and seller level"],
 ] as const;
 
 export const TOPICS: [string, string][] = [
@@ -33,14 +43,16 @@ export const WEEKS = [
 ] as const;
 
 export const FAQ: [string, string][] = [
-  ["I have never sold online. Can I start?", "Yes. The complete eBay training starts from opening the account. The four-week UK course is for people who already know the basics."],
+  ["Can you manage a store I already have?", "Yes, this is most of our work. Tell us the marketplace, the country and what is going wrong, and we look at that first."],
+  ["Which countries do you work in?", "The USA, UK and Australia. TikTok Shop is not open in Australia yet, so there we work on eBay, Amazon and Shopify."],
+  ["What does it cost?", "It depends on the marketplace and how much of the daily work you want to hand over. Send us a message and we will talk it through before you decide."],
+  ["I have never sold online. Can I start?", "Yes. We can set up the store with you, or you can join the eBay training, which starts from opening the account."],
   ["What do I need for the UK course?", "Basic eBay knowledge or one active account, a UK bank account, proof of address, an identity document, a computer and basic English."],
-  ["Can you manage a store I already have?", "Yes. Tell us the marketplace and what is going wrong, and we will look at that first."],
   ["Do you guarantee sales or profit?", "No. Results depend on the product, the price, the market and the health of your account. We help you check the numbers before you spend."],
 ];
 
 export const STEPS = [
-  ["Send a message", "Say which marketplace you want and where you are now."],
-  ["We look at it together", "Your idea or your account, the costs and the first job to do."],
-  ["Choose setup, daily help or training", "Start with one and change later if you need to."],
+  ["Send a message", "Tell us the marketplace, the country and where you are now."],
+  ["We look at it together", "Your store or your idea, the costs and the first job to do."],
+  ["Choose how we help", "Full management, setup only or training. You can change later."],
 ] as const;
