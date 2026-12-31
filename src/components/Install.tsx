@@ -47,7 +47,7 @@ export function InstallBanner() {
     <aside className="install" aria-label="Install the app">
       <img src="/icon-192.png" alt="" width={48} height={48} />
       <div>
-        <b>Install OZBUY HUB</b>
+        <b>Install this dashboard</b>
         {offer ? <p>Open it from your home screen like any other app.</p>
           : inApp ? <p>Open this link in Safari first, then you can add it to your Home Screen.</p>
           : <ol><li>Tap <Share size={16} aria-hidden /> <b>Share</b> in your browser</li><li>Choose <SquarePlus size={16} aria-hidden /> <b>Add to Home Screen</b></li></ol>}
