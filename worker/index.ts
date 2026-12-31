@@ -1,4 +1,4 @@
-import { clearCookie, configured, passwordOk, sessionCookie, signedIn } from "./auth";
+import { checkLogin, clearCookie, configured, sessionCookie, signedIn } from "./auth";
 import { chatStream, type ChatTurn } from "./ai";
 import type { Env } from "./env";
 import { photo, photoMap } from "./images";
@@ -16,23 +16,25 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json({ error: "Wrong origin" }, 403);
 
   if (path === "POST /api/login") {
-    if (!configured(env)) return json({ error: "The dashboard password isn't set up yet." }, 503);
+    if (!configured(env)) return json({ error: "Sign-in isn't set up yet." }, 503);
     if (env.LOGIN_LIMIT && !(await env.LOGIN_LIMIT.limit({ key: visitor })).success) return json({ error: "Too many tries. Wait a minute and try again." }, 429);
-    const body = (await req.json().catch(() => ({}))) as { password?: unknown };
-    if (typeof body.password !== "string" || !(await passwordOk(env, body.password))) return json({ error: "That password isn't right." }, 401);
-    return json({ ok: true }, 200, { "set-cookie": await sessionCookie(env, url.protocol === "https:") });
+    const body = (await req.json().catch(() => ({}))) as { name?: unknown; password?: unknown };
+    const name = typeof body.name === "string" && typeof body.password === "string" ? await checkLogin(env, body.name, body.password) : null;
+    if (!name) return json({ error: "That name or password isn't right." }, 401);
+    return json({ ok: true, name }, 200, { "set-cookie": await sessionCookie(env, name, url.protocol === "https:") });
   }
   if (path === "POST /api/logout") return json({ ok: true }, 200, { "set-cookie": clearCookie });
 
-  if (!(await signedIn(env, req))) return json({ error: "Sign in first" }, 401);
+  const user = await signedIn(env, req);
+  if (!user) return json({ error: "Sign in first" }, 401);
 
   if (path === "GET /api/data") {
     try {
       const s = await getData(env, url.searchParams.has("force"));
-      const etag = `"${s.etag}${env.OPENAI_API_KEY ? "a" : ""}${s.stale ? "s" : ""}"`;
+      const etag = `"${s.etag}${env.OPENAI_API_KEY ? "a" : ""}${s.stale ? "s" : ""}-${encodeURIComponent(user)}"`;
       const headers = { etag, "x-fetched-at": String(s.fetchedAt) };
       if (req.headers.get("if-none-match")?.replace(/^W\//, "") === etag) return new Response(null, { status: 304, headers });
-      return json({ ...s.data, fetchedAt: s.fetchedAt, stale: s.stale, aiEnabled: Boolean(env.OPENAI_API_KEY) }, 200, { ...headers, "cache-control": "private, no-cache" });
+      return json({ ...s.data, fetchedAt: s.fetchedAt, stale: s.stale, user, aiEnabled: Boolean(env.OPENAI_API_KEY) }, 200, { ...headers, "cache-control": "private, no-cache" });
     } catch (e) {
       return json({ error: e instanceof Error ? e.message : "Could not read the sheet." }, 502);
     }

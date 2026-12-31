@@ -4,6 +4,7 @@ import { dayNum, insights, plural, todayInSydney } from "../shared/analytics";
 import type { Order } from "../shared/types";
 import { Chat, type Msg } from "./components/Chat";
 import { InstallBanner, InstallButton } from "./components/Install";
+import { Login } from "./components/Login";
 import { OrderDetail, ProductDetail } from "./components/details";
 import { Settings } from "./components/Settings";
 import { Drawer, Empty } from "./components/ui";
@@ -22,31 +23,6 @@ const Portfolio = lazy(() => import("./portfolio/Portfolio"));
 const TINT: Record<string, string> = { overview: "#12a070", orders: "#2f7df6", products: "#f2872c", customers: "#8a5cf0", fulfilment: "#0f9fb3", insights: "#e8a90c", portfolio: "#e0457b", leads: "#0866ff", dropshipping: "#f0542c" };
 const RANGES = [["all", "Whole month"], ["7", "Last 7 days"], ["14", "Last 14 days"], ["30", "Last 30 days"]] as const;
 const pageFromHash = () => PAGES.find(([id]) => id === location.hash.slice(2))?.[0] ?? "overview";
-
-function Login({ onDone }: { onDone(): void }) {
-  const [pw, setPw] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <main className="login">
-      <form onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setErr("");
-        try {
-          const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
-          if (r.ok) onDone(); else setErr(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Could not sign in.");
-        } catch { setErr("No connection. Try again."); }
-        setBusy(false);
-      }}>
-        <img src="/icon.svg" alt="" width={44} height={44} />
-        <h1>OZBUY HUB</h1>
-        <label htmlFor="pw">Password</label>
-        <input id="pw" type="password" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={!!err} aria-describedby="pw-err" />
-        <p id="pw-err" className="neg" role="alert">{err}</p>
-        <button className="btn" disabled={busy || !pw}>{busy ? "Signing in" : "Sign in"}</button>
-      </form>
-    </main>
-  );
-}
 
 function ShareLink() {
   const [done, setDone] = useState(false);
@@ -166,11 +142,12 @@ export function App() {
         <div className="brand"><img src="/icon.svg" alt="" width={42} height={42} /><span>OZBUY HUB{liveButton}</span></div>
         <nav aria-label="Pages">{PAGES.map(item)}</nav>
         <div className="m-foot">
+          <p className="m-user"><b aria-hidden>{data.user[0].toUpperCase()}</b>Signed in as {data.user}</p>
           <InstallButton />
           <button role="switch" aria-checked={theme.dark} aria-label="Dark mode" onClick={flip}><ThemeIcon size={19} aria-hidden /><span>Dark mode</span><span className="switch" aria-hidden /></button>
           <div><button onClick={() => { setMenu(false); setSettings(true); }}><SlidersHorizontal size={18} aria-hidden /><span>Settings</span></button><button onClick={() => { setMenu(false); void signOut(); }}><LogOut size={18} aria-hidden /><span>Sign out</span></button></div>
         </div></Drawer>}
-      {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings onSignOut={signOut} /></Drawer>}
+      {settings && <Drawer label="Settings" onClose={() => setSettings(false)}><Settings user={data.user} onSignOut={signOut} /></Drawer>}
       {ASK_AI && chat && <Chat enabled={data.aiEnabled} view={label} msgs={msgs} setMsgs={setMsgs} first={chat.first} onClose={() => setChat(null)} />}
     </div></PhotoProvider>
   );

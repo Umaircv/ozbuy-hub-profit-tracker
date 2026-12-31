@@ -52,5 +52,5 @@ export interface Dataset {
 export interface DataResponse extends Dataset {
   fetchedAt: number;
   stale: boolean;
-  aiEnabled: boolean;
+  aiEnabled: boolean; user: string;
 }

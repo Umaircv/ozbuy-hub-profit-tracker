@@ -13,12 +13,12 @@ Live, view-only dashboard for the OZBUY HUB order sheet. It runs on Cloudflare W
 | Name | Value |
 |---|---|
 | `SHEET_ID` | The long code in the sheet's address, between `/d/` and `/edit` |
-| `DASHBOARD_PASSWORD` | The shared password |
+| `DASHBOARD_USERS` | Who can sign in, as `{"Name": "password", "Other name": "password"}` |
 | `SESSION_SECRET` | Any long random text (40+ characters) |
 | `OPENAI_API_KEY` | Your OpenAI key. Leave it out and everything except Ask AI still works |
 | `GOOGLE_SERVICE_ACCOUNT` | The whole JSON key file from step 4 |
 
-Changing `DASHBOARD_PASSWORD` signs everyone out. Use type **Secret**, not Variable: plain variables are removed on the next deploy. Every push to `main` deploys by itself.
+To add, change or remove people, replace `DASHBOARD_USERS` with the full new list. Changing or removing someone signs that person out. Everyone sees the same view-only dashboard. Use type **Secret**, not Variable: plain variables are removed on the next deploy. Every push to `main` deploys by itself.
 
 4. Let it read a private sheet:
    - In Google Cloud, create a project and enable the **Google Sheets API**.
