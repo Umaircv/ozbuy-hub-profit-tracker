@@ -1,5 +1,5 @@
 // Lets the app install and open quickly. Order data (/api) is never stored on the device.
-const CACHE = "shell-v2";
+const CACHE = "shell-v3";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/theme.js", "/icon.svg"])));

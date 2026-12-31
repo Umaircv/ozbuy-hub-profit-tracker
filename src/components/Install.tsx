@@ -45,7 +45,7 @@ export function InstallBanner() {
   const later = () => { localStorage.setItem(KEY, String(Date.now())); setHidden(true); };
   return (
     <aside className="install" aria-label="Install the app">
-      <img src="/icon-192.png" alt="" width={48} height={48} />
+      <img src="/icon-192.png?v=2" alt="" width={48} height={48} />
       <div>
         <b>Install this dashboard</b>
         {offer ? <p>Open it from your home screen like any other app.</p>

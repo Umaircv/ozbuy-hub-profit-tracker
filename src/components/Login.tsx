@@ -43,7 +43,7 @@ export function Login({ onDone }: { onDone(): void }) {
   return (
     <main className="login">
       <LoginScene up={state === "done"} />
-      <header className="l-brand"><img src="/icon.svg" alt="" width={44} height={44} /><span>{TITLE}</span></header>
+      <header className="l-brand"><img src="/icon.svg?v=2" alt="" width={44} height={44} /><span>{TITLE}</span></header>
       <h2 className="l-head" aria-label={HEADLINE}>{HEADLINE.split(" ").map((w, i) => <span key={i} aria-hidden><i style={{ animationDelay: `${0.15 + i * 0.07}s` }}>{w}</i></span>)}</h2>
       <div className={`l-card ${state}`}>
         <form onSubmit={submit} className={err ? "bad" : ""}>
@@ -62,7 +62,6 @@ export function Login({ onDone }: { onDone(): void }) {
           <p id="pw-err" className={`l-note ${err ? "neg" : ""}`} role="alert">{err ? <><TriangleAlert size={16} aria-hidden />{err}</> : caps ? "Caps Lock is on." : ""}</p>
           <button className={`btn l-go ${state}`} disabled={state === "idle" && (!name.trim() || !pw)} aria-busy={state === "busy"}>
             {state === "busy" ? <><RefreshCw size={18} className="spin" aria-hidden />Signing in</> : state === "done" ? <><Check size={19} aria-hidden />Signed in</> : <>Sign in<ArrowRight size={18} aria-hidden /></>}</button>
-          <p className="l-foot">You stay signed in on this device for 30 days.</p>
         </form>
       </div>
     </main>

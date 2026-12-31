@@ -102,7 +102,7 @@ export function App() {
   return (
     <PhotoProvider value={photos}><div className="app">
       {!mobile && <aside className="side">
-        <div className="brand"><img src="/icon.svg" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
+        <div className="brand"><img src="/icon.svg?v=2" alt="" width={36} height={36} /><span>OZBUY HUB<small>Profit tracker</small></span></div>
         <nav aria-label="Pages">{PAGES.map(item)}</nav>
         <div className="side-foot">
           <InstallButton />
@@ -111,7 +111,7 @@ export function App() {
         </div>
       </aside>}
       <main ref={main}>
-        {mobile && <header className="m-bar"><img src="/icon.svg" alt="" width={36} height={36} /><h1>{current[1]}</h1><span className="grow" />
+        {mobile && <header className="m-bar"><img src="/icon.svg?v=2" alt="" width={36} height={36} /><h1>{current[1]}</h1><span className="grow" />
           <button className="m-open" aria-label={urgent ? `Menu, ${urgent} to fix` : "Menu"} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={22} aria-hidden />{urgent > 0 && <em aria-hidden>{urgent}</em>}</button></header>}
         {!(mobile && page === "leads") && <header className="topbar">
           {!mobile && <><h1>{current[1]}</h1>{!NO_DATES.includes(page) && liveButton}<span className="grow" /></>}
@@ -139,7 +139,7 @@ export function App() {
       {opened && <Drawer key={detail} label="Order details" onClose={() => setDetail(null)}><OrderDetail o={opened} all={data.orders} onProduct={(n) => { setDetail(null); setProduct(n); }} /></Drawer>}
       {product && productOrders.length > 0 && !opened && <Drawer label="Product details" onClose={() => setProduct(null)}><ProductDetail name={productOrders[0].title} orders={productOrders} label={ofProduct.length ? label : "All months"} onOrders={() => { if (!ofProduct.length) { setMonth("all"); setRange("all"); } setProduct(null); show(productOrders[0].title, productOrders); }} /></Drawer>}
       {menu && <Drawer menu label="Menu" onClose={() => setMenu(false)}>
-        <div className="brand"><img src="/icon.svg" alt="" width={42} height={42} /><span>OZBUY HUB{liveButton}</span></div>
+        <div className="brand"><img src="/icon.svg?v=2" alt="" width={42} height={42} /><span>OZBUY HUB{liveButton}</span></div>
         <nav aria-label="Pages">{PAGES.map(item)}</nav>
         <div className="m-foot">
           <p className="m-user"><b aria-hidden>{data.user[0].toUpperCase()}</b>Signed in as {data.user}</p>
