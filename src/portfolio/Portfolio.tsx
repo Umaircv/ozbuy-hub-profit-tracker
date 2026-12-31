@@ -42,7 +42,7 @@ const Brand = () => <span className="pf-brand"><img src="/store.svg" alt="" widt
 /** Arch colours behind the founder: light at the top, so dark hair stays clear. */
 const ARCH = { ebay: ["#6aa8ff", "#1b4fb4"], amazon: ["#ffbd5c", "#a85a08"], tiktok: ["#ff8fa9", "#a01c45"], shopify: ["#b4da7b", "#44721d"] } as const;
 
-/** The opening screen. It shows one marketplace at a time; the bar in the dock runs the timer, so a paused bar is a paused show. */
+/** The opening screen. It shows one marketplace at a time; the bar in the chosen chip runs the timer, so a paused bar is a paused show. */
 function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
   const [id, setId] = useState<ServiceId>("ebay"), [auto, setAuto] = useState(true);
   const s = SERVICES.find((x) => x.id === id)!, next = () => setId(SERVICES[(SERVICES.indexOf(s) + 1) % SERVICES.length].id);
@@ -59,17 +59,14 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
           <span aria-hidden>We run your store on <span className="pf-word" key={id}><Tile id={id} /><b>{s.name}</b></span></span></Title>
         <p>We find the products, write the listings, follow the orders and answer the buyers. For stores in the USA, UK and Australia.</p>
         <div className="pf-cta"><a className="btn" href={ask} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See what we do</button></div>
+        <button className="pf-where" onClick={() => to("countries")}><span className="sr-only">Where we work: </span>{COUNTRIES.map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</button>
       </div>
       <div className="pf-stage">
         <i className="pf-ring" aria-hidden /><i className="pf-ring two" aria-hidden /><i className="pf-arch" aria-hidden />
         <img src={founder} width={688} height={1149} alt="The founder in a blue shirt and sunglasses" />
-        <div className="pf-float pf-does" key={id}><b>What we help with</b><ul>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><Check size={14} strokeWidth={3} aria-hidden />{p}</li>)}</ul></div>
-        <button className="pf-float pf-where" onClick={() => to("countries")}><b>Where we work</b>{COUNTRIES.map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</button>
-      </div>
-      <div className="pf-dock">
-        <div role="group" aria-label="Choose a marketplace">{SERVICES.map((x) => (
-          <button key={x.id} aria-pressed={x.id === id} aria-label={x.name} onClick={() => { setId(x.id); setAuto(false); }}><Tile id={x.id} /><span>{x.name}</span>{x.id === id && <i className="pf-time" onAnimationEnd={next} />}</button>))}</div>
-        <button className="pf-play" aria-label={auto ? "Pause the marketplaces" : "Play the marketplaces"} onClick={() => setAuto(!auto)}>{auto ? <Pause size={17} /> : <Play size={17} />}</button>
+        <div className="pf-chips" role="group" aria-label="Choose a marketplace">{SERVICES.map((x) => (
+          <button key={x.id} className={`pf-float ${x.id}`} aria-pressed={x.id === id} onClick={() => { setId(x.id); setAuto(false); }}><Tile id={x.id} />{x.name}{x.id === id && <i className="pf-time" onAnimationEnd={next} />}</button>))}</div>
+        <button className="pf-play" aria-label={auto ? "Pause the marketplaces" : "Play the marketplaces"} onClick={() => setAuto(!auto)}>{auto ? <Pause size={16} /> : <Play size={16} />}</button>
       </div>
     </section>
   );
