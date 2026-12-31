@@ -1,12 +1,42 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleAlert, CircleCheck, Clock3, Lightbulb, PackageCheck, PackageX, RotateCcw, Truck, X } from "lucide-react";
-import { useEffect, useRef, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
 import { STAGES, aud, niceDate, type Insight, type Tone } from "../../shared/analytics";
 import type { Order, Stage } from "../../shared/types";
 import { Photo } from "../photos";
 
+/** A number that counts up to its value, and from the old value to the new one when the sheet changes. */
+export function Count({ value, format }: { value: number; format(n: number): string }) {
+  const [now, setNow] = useState(() => (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches ? value : 0));
+  const at = useRef(now);
+  useEffect(() => {
+    const from = at.current, start = performance.now();
+    if (from === value) return;
+    const put = (n: number) => { at.current = n; setNow(n); };
+    if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return put(value);
+    let id = 0;
+    const step = (t: number) => { const k = Math.min(1, Math.max(0, (t - start) / 750)); put(k === 1 ? value : from + (value - from) * (1 - (1 - k) ** 4)); if (k < 1) id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return <><span aria-hidden>{format(now)}</span><span className="sr-only">{format(value)}</span></>;
+}
+
+/** Marks a card once it is on screen, so its chart draws itself when you reach it. */
+function useSeen() {
+  const ref = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: "0px 0px -60px" });
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
 export function Card({ title, note, right, children, className = "" }: { title?: ReactNode; note?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
+  const [ref, seen] = useSeen();
   return (
-    <section className={`card ${className}`}>
+    <section ref={ref} className={`card ${seen ? "seen" : ""} ${className}`}>
       {(title || right) && <header className="card-head"><div>{title && <h2>{title}</h2>}{note && <p>{note}</p>}</div>{right}</header>}
       {children}
     </section>

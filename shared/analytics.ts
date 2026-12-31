@@ -4,6 +4,8 @@ import type { Dataset, Order, Period, Stage } from "./types";
 export const sum = (xs: (number | null)[]) => Math.round(xs.reduce<number>((a, b) => a + (b ?? 0), 0) * 100) / 100;
 export const aud = (n: number, digits = 2) => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-AU", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 export const pct = (n: number | null, digits = 1) => (n === null ? "–" : `${(n * 100).toFixed(digits)}%`);
+/** For labels: says why there is no return instead of showing a dash. */
+export const roiText = (n: number | null) => (n === null ? "cost missing" : `${pct(n, 0)} ROI`);
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 export const STAGES: Record<Stage, string> = {

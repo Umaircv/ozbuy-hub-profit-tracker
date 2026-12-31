@@ -26,7 +26,7 @@ const SOCIAL = [["facebook", "Facebook", "Page posts, followers and Messenger"],
 const PANELS: [string, string, LucideIcon, string, string[]][] = [
   ["Posts", "Which posts bring people in", ChartNoAxesColumn, "#2f7df6", ["Reach", "Likes and comments", "Shares and saves", "Best time to post"]],
   ["Audience", "Who follows you", Users, "#8a5cf0", ["Followers", "New this month", "Top cities", "Age groups"]],
-  ["Messages", "Facebook and Instagram in one inbox", MessagesSquare, "#12a070", ["Waiting for a reply", "Usual reply time", "Messages this week"]],
+  ["Messages", "Facebook and Instagram in one inbox", MessagesSquare, "#12a070", ["Waiting for a reply", "Usual reply time", "Answered today", "Messages this week"]],
   ["Leads", "From first message to customer", UserPlus, "#f2872c", ["New", "Talking", "Became a customer", "Lost"]],
 ];
 

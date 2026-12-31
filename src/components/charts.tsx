@@ -1,15 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-function useWidth() {
+function useSize() {
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
+  const [box, setBox] = useState([0, 0]);
   useEffect(() => {
     if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    const ro = new ResizeObserver(([e]) => setBox([e.contentRect.width, Math.floor(e.contentRect.height)]));
     ro.observe(ref.current);
     return () => ro.disconnect();
   }, []);
-  return [ref, w] as const;
+  return [ref, box[0], box[1]] as const;
 }
 
 function ticks(lo: number, hi: number, n = 4): number[] {
@@ -37,8 +37,9 @@ function smooth(p: [number, number][]): string {
 
 export interface Series { name: string; color: string; values: number[]; area?: boolean }
 
-export function TrendChart({ labels, series, format, height = 260, name }: { labels: string[]; series: Series[]; format(n: number): string; height?: number; name: string }) {
-  const [ref, w] = useWidth();
+export function TrendChart({ labels, series, format, height: least = 260, name }: { labels: string[]; series: Series[]; format(n: number): string; height?: number; name: string }) {
+  const [ref, w, tall] = useSize();
+  const height = Math.max(least, tall); // grows with its card, so no empty strip is left under it
   const [at, setAt] = useState<number | null>(null);
   const fade = useId();
   const all = series.flatMap((s) => s.values);
@@ -50,7 +51,7 @@ export function TrendChart({ labels, series, format, height = 260, name }: { lab
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((w - L) / 72))));
   const idx = at === null ? null : Math.min(at, n - 1);
   return (
-    <div className="chart" ref={ref} style={{ height }}>
+    <div className="chart" ref={ref} style={{ minHeight: least }}>
       {w > 0 && n > 0 && (
         <svg width={w} height={height} role="img" aria-label={name} tabIndex={0}
           onPointerMove={(e) => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; setAt(Math.max(0, Math.min(n - 1, Math.round(((x - L) / Math.max(1, w - L - R)) * (n - 1))))); }}
@@ -61,7 +62,7 @@ export function TrendChart({ labels, series, format, height = 260, name }: { lab
           {idx !== null && <line x1={X(idx)} x2={X(idx)} y1={T} y2={height - B} className="cross" />}
           {series.map((s, k) => {
             const line = smooth(s.values.map((v, i) => [X(i), Y(v)])), id = `${fade}${k}`;
-            return <g key={s.name}>
+            return <g key={s.name} className="reveal" style={{ animationDelay: `${k * 0.1}s` }}>
               <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity={s.area ? 0.5 : 0.24} /><stop offset="1" stopColor={s.color} stopOpacity={s.area ? 0.08 : 0} /></linearGradient></defs>
               <path d={`${line} L${X(n - 1)},${Y(0)} L${X(0)},${Y(0)}Z`} fill={`url(#${id})`} />
               <path d={line} className="tube" stroke={s.color} />
@@ -169,7 +170,7 @@ export function HeroBars({ days, money, day }: { days: HeroDay[]; money(n: numbe
         onPointerDown={(e) => { const b = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - b.left) / b.width) * days.length)))); }}
         onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
         onKeyDown={(e) => { const m = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (m) { e.preventDefault(); setAt(Math.max(0, Math.min(days.length - 1, (i ?? best) + m))); } }}>
-        {days.map((x, n) => <span key={x.date} className={`${n === i ? "on" : ""} ${n === best && i === null ? "best" : ""}`}>{x.value !== null && x.value !== 0 && <i className={x.value < 0 ? "down" : ""} style={{ height: `${Math.max(4, (Math.abs(x.value) / span) * 100)}%`, bottom: `${((x.value < 0 ? x.value - lo : -lo) / span) * 100}%` }} />}</span>)}
+        {days.map((x, n) => <span key={x.date} className={`${n === i ? "on" : ""} ${n === best && i === null ? "best" : ""}`} style={{ "--n": n / days.length } as CSSProperties}>{x.value !== null && x.value !== 0 && <i className={x.value < 0 ? "down" : ""} style={{ height: `${Math.max(4, (Math.abs(x.value) / span) * 100)}%`, bottom: `${((x.value < 0 ? x.value - lo : -lo) / span) * 100}%` }} />}</span>)}
       </div>
       <div className={`hero-days ${days.length <= 14 ? "few" : ""}`} aria-hidden>{days.map((x, n) => <span key={x.date}>{n % every === 0 && n <= days.length - every / 2 ? day(x.date) : ""}</span>)}</div>
     </div>
