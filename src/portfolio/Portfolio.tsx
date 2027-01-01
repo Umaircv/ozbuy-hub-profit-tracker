@@ -40,9 +40,9 @@ const Reach = () => <div className="pf-reach">
   <a href={tel}><Mark id="call" />Call</a>
   <a href={instagram} {...out}><Mark id="instagram" />Instagram</a>
   <a href={tiktok} {...out}><Mark id="tiktok" />TikTok</a>
-  {FACEBOOK && <a href={FACEBOOK} {...out}><Mark id="facebook" />Facebook</a>}</div>;
+  <a href={FACEBOOK} {...out}><Mark id="facebook" />Facebook</a></div>;
 /** The founder's own accounts, to open and follow. */
-const Profiles = () => <div className="pf-profiles">{([["instagram", "Instagram", `@${HANDLE}`, instagram], ["tiktok", "TikTok", `@${HANDLE}`, tiktok], ["facebook", "Facebook", "Proud Saraiki", FACEBOOK]] as const).filter(([, , , href]) => href).map(([id, name, who, href]) =>
+const Profiles = () => <div className="pf-profiles">{([["instagram", "Instagram", `@${HANDLE}`, instagram], ["tiktok", "TikTok", `@${HANDLE}`, tiktok], ["facebook", "Facebook", "Proud Saraiki", FACEBOOK]] as const).map(([id, name, who, href]) =>
   <a key={id} href={href} {...out}><Mark id={id} /><span><b>{name}</b><small>{who}</small></span><ArrowRight size={20} aria-hidden /></a>)}</div>;
 const money = (n: number, sign: string) => `${n < 0 ? "-" : ""}${sign}${Math.abs(n).toFixed(2)}`;
 const placesOf = (id: ServiceId) => COUNTRIES.filter((c) => (c.markets as readonly string[]).includes(id));

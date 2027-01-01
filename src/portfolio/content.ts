@@ -3,8 +3,8 @@
 export const PHONE = "+971 56 195 2429";
 /** The same name on Instagram and TikTok. */
 export const HANDLE = "your_saraiki_bhira";
-/** The full link to the Facebook profile. Its icon appears once this is filled in. */
-export const FACEBOOK: string = "";
+/** The full link to the Facebook page. */
+export const FACEBOOK = "https://www.facebook.com/Yoursaraikibhiraa";
 export const whatsapp = (text: string) => `https://wa.me/${PHONE.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
 export const COUNTRIES = [
