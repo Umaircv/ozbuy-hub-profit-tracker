@@ -41,6 +41,9 @@ const Reach = () => <div className="pf-reach">
   <a href={instagram} {...out}><Mark id="instagram" />Instagram</a>
   <a href={tiktok} {...out}><Mark id="tiktok" />TikTok</a>
   {FACEBOOK && <a href={FACEBOOK} {...out}><Mark id="facebook" />Facebook</a>}</div>;
+/** The founder's own accounts, to open and follow. */
+const Profiles = () => <div className="pf-profiles">{([["instagram", "Instagram", `@${HANDLE}`, instagram], ["tiktok", "TikTok", `@${HANDLE}`, tiktok], ["facebook", "Facebook", "Proud Saraiki", FACEBOOK]] as const).filter(([, , , href]) => href).map(([id, name, who, href]) =>
+  <a key={id} href={href} {...out}><Mark id={id} /><span><b>{name}</b><small>{who}</small></span><ArrowRight size={20} aria-hidden /></a>)}</div>;
 const money = (n: number, sign: string) => `${n < 0 ? "-" : ""}${sign}${Math.abs(n).toFixed(2)}`;
 const placesOf = (id: ServiceId) => COUNTRIES.filter((c) => (c.markets as readonly string[]).includes(id));
 const Tile = ({ id }: { id: ServiceId }) => <i className={`tile ${id}`} aria-hidden><svg viewBox={LOGOS[id].box}>{LOGOS[id].paths.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}</svg></i>;
@@ -212,8 +215,8 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
 
       <section id="pf-about" className="pf-part">
         <Head title="Meet the founder">We manage eBay, Amazon, TikTok Shop and Shopify stores for people in the UK, USA and Australia. We also sell on eBay ourselves, so we do the same work every day: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</Head>
+        <Profiles />
         <div className="pf-photos" tabIndex={mobile ? 0 : undefined} role="group" aria-label="Photos of the founder">{PHOTOS.map(([src, w, h, alt]) => <img key={src} src={src} width={w} height={h} loading="lazy" alt={alt} />)}</div>
-        <div className="pf-more"><p>See the daily work, and ask your questions there.</p><div className="pf-cta"><a className="btn soft" href={instagram} {...out}><Mark id="instagram" />Instagram</a><a className="btn soft" href={tiktok} {...out}><Mark id="tiktok" />TikTok</a></div></div>
       </section>
 
       <section id="pf-profit" className="pf-part"><Head title="Know your profit before you list">Many sellers forget fees, tax and returns. Pick a country and move the sliders to see what is really left.</Head><ProfitCheck /></section>
