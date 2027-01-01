@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChartNoAxesColumn, CircleDollarSign, ClipboardList, MessagesSquare, Search, TrendingUp, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Calculator, ChartNoAxesColumn, CircleDollarSign, Hammer, Handshake, MessagesSquare, PenLine, Search, Sparkles, TrendingUp, Truck, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { aud, pct, plural, products, verdict } from "../../shared/analytics";
 import { Card, Empty } from "../components/ui";
@@ -18,6 +18,8 @@ const Ebay = () => <i className="g-logo" aria-hidden><svg viewBox={LOGOS.ebay.bo
 const Later = ({ children }: { children: ReactNode }) => <span className="g-later">{children}</span>;
 const Tile = ({ Icon, color }: { Icon: LucideIcon; color: string }) => <i className="tile" aria-hidden style={{ "--t": color } as CSSProperties}><Icon size={17} /></i>;
 
+const InProgress = () => <span className="g-progress"><Hammer size={14} aria-hidden />In progress</span>;
+
 function Steps({ items }: { items: [string, string][] }) {
   return <ol className="g-steps">{items.map(([t, d], i) => <li key={t}><b aria-hidden>{i + 1}</b><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>;
 }
@@ -33,6 +35,7 @@ const PANELS: [string, string, LucideIcon, string, string[]][] = [
 export function Leads() {
   return (
     <>
+      <section className="hero g-hero"><InProgress /><h2>One place for posts, messages and leads</h2><p>We are building this page now. The numbers appear once Facebook and Instagram are connected.</p></section>
       <div className="grid-1-1 g-pair">{SOCIAL.map(([id, name, what]) => (
         <section className="card g-account" key={id}><Logo id={id} /><div><h2>{name}</h2><p>{what}</p></div><Later>Not connected</Later></section>))}</div>
       <div className="g-panels">{PANELS.map(([title, note, Icon, color, rows]) => (
@@ -53,26 +56,37 @@ const sold = (t: string) => `https://www.ebay.com.au/sch/i.html?_nkw=${encodeURI
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const IDEA = [["Sells for on eBay", CircleDollarSign], ["Buy price on Alibaba", Search], ["Profit after fees and delivery", TrendingUp], ["Demand and competition", ChartNoAxesColumn]] as const;
 
+type Shop = keyof typeof LOGOS;
+const Shops = ({ ids }: { ids: readonly Shop[] }) => <ul className="g-shops">{ids.map((id) => <li key={id}><i aria-hidden><svg viewBox={LOGOS[id].box}>{LOGOS[id].paths.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}</svg></i>{{ ebay: "eBay", amazon: "Amazon", tiktok: "TikTok Shop", shopify: "Shopify" }[id]}</li>)}</ul>;
+/** Who does each step: the AI, or the person who runs the store. */
+const PLAN: [string, string, LucideIcon, "AI" | "You"][] = [
+  ["Find trending products", "AI checks the marketplaces for products that are starting to sell fast.", TrendingUp, "AI"],
+  ["Find a supplier", "AI looks for the same product on Alibaba and compares price, minimum order and delivery.", Handshake, "AI"],
+  ["Check the profit", "AI takes off fees, delivery and returns, and drops products that leave too little.", Calculator, "AI"],
+  ["Approve", "You see the product, the supplier and the profit, and choose yes or no.", BadgeCheck, "You"],
+  ["Write and post the listing", "AI writes the title, description and price, ready to post on each marketplace.", PenLine, "AI"],
+  ["Sell and deliver", "You order from the supplier when a buyer pays. AI follows the delivery and the profit.", Truck, "You"],
+];
+
 export function Dropshipping(v: View) {
   const best = useMemo(() => products(v.orders).filter((p) => verdict(p) === "sell").sort((a, b) => b.profit - a.profit).slice(0, 6), [v.orders]);
   const first = useMemo(() => new Map(v.orders.map((o) => [o.key, o])), [v.orders]);
   return (
     <>
+      <section className="hero g-hero"><InProgress /><h2>We will use AI to find what sells next</h2><p>AI will look for trending products, check the supplier and the profit, and prepare the listing. You approve each product before it goes on sale.</p>
+        <div className="g-route"><div><h3>AI looks for trends on</h3><Shops ids={["tiktok", "amazon", "ebay"]} /></div><span className="g-ai"><Sparkles size={22} aria-hidden />AI</span><div><h3>We sell on</h3><Shops ids={["ebay", "shopify", "amazon"]} /></div></div></section>
+      <Card title="How dropshipping with AI will work" note="Six steps, from a trend to a delivered order.">
+        <ol className="g-plan">{PLAN.map(([name, what, Icon, who], i) => <li key={name}><div><i aria-hidden><Icon size={20} /></i><span className={who === "AI" ? "ai" : ""}>{who === "AI" && <Sparkles size={13} aria-hidden />}{who}</span></div><h3>{i + 1}. {name}</h3><p>{what}</p></li>)}</ol>
+      </Card>
       <Card title="Start from what already sells" note={`Your best products, ${v.label}. Compare the Alibaba price with what buyers paid on eBay.`}>
         {best.length ? <ul className="g-best">{best.map((p) => (
           <li key={p.name}><button onClick={() => v.openProduct(p.name)}><Photo o={first.get(p.keys[0])} /><span><b>{p.name}</b><small>{plural(p.orders, "order")}, {aud(p.profit)} profit, {pct(p.roi, 0)} ROI</small></span></button>
             <div><a href={alibaba(p.name)} {...out} aria-label={`Find ${p.name} on Alibaba`}><Logo id="alibaba" />Alibaba<ArrowUpRight size={15} aria-hidden /></a><a href={sold(p.name)} {...out} aria-label={`See sold ${p.name} on eBay`}><Ebay />eBay sold<ArrowUpRight size={15} aria-hidden /></a></div></li>))}</ul>
           : <Empty title="No strong sellers in this view">Choose another month, or All, at the top.</Empty>}
       </Card>
-      <div className="grid-1-1">
-        <Card title="AI product ideas" note="Trending products to buy on Alibaba and sell on eBay." right={<Later>Coming later</Later>}>
-          <dl className="g-rows">{IDEA.map(([name, Icon]) => <div key={name}><dt><Icon size={16} aria-hidden />{name}</dt><dd aria-label="Not connected">–</dd></div>)}</dl>
-          <p className="g-note"><ClipboardList size={16} aria-hidden />Each idea will come with these four answers, so you can decide before you spend.</p>
-        </Card>
-        <Card title="How it will work">
-          <Steps items={[["Spot a trend", "AI looks for products that are starting to sell fast."], ["Find a supplier", "It matches the product on Alibaba, with price and minimum order."], ["Check the profit", "Fees, delivery and returns come off before it suggests anything."], ["You decide", "Nothing is bought or listed without your approval."]]} />
-        </Card>
-      </div>
+      <Card title="AI product ideas" note="Each idea will come with these four answers, so you can decide before you spend." right={<InProgress />}>
+        <dl className="g-ideas">{IDEA.map(([name, Icon]) => <div key={name}><dt><Icon size={18} aria-hidden />{name}</dt><dd aria-label="Not ready yet">–</dd></div>)}</dl>
+      </Card>
     </>
   );
 }

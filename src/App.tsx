@@ -17,7 +17,7 @@ import { Overview } from "./pages/Overview";
 import { PhotoProvider, usePhotos } from "./photos";
 import { useLive } from "./useLive";
 
-const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["insights", "AI insights", Lightbulb], ["leads", "Leads", Megaphone], ["dropshipping", "Dropshipping", Flame], ["portfolio", "Portfolio", BriefcaseBusiness]] as const;
+const PAGES = [["overview", "Overview", LayoutDashboard], ["orders", "Orders", ReceiptText], ["products", "Products", Package], ["customers", "Customers", Users], ["fulfilment", "Fulfilment", Truck], ["portfolio", "Portfolio", BriefcaseBusiness], ["insights", "AI insights", Lightbulb], ["leads", "Leads", Megaphone], ["dropshipping", "Dropshipping", Flame]] as const;
 const NO_DATES: string[] = ["leads", "portfolio"]; // pages that do not read the sheet
 const Portfolio = lazy(() => import("./portfolio/Portfolio"));
 const TINT: Record<string, string> = { overview: "#12a070", orders: "#2f7df6", products: "#f2872c", customers: "#8a5cf0", fulfilment: "#0f9fb3", insights: "#e8a90c", portfolio: "#e0457b", leads: "#0866ff", dropshipping: "#f0542c" };
