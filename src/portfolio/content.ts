@@ -1,6 +1,9 @@
 // Everything a visitor reads about services, training and contact. Change the words here.
+/** Used by the WhatsApp and call buttons only. The page never prints it. */
 export const PHONE = "+971 56 195 2429";
 export const INSTAGRAM = "yoursaraikibhira";
+/** The full link to the Facebook profile. Its icon appears once this is filled in. */
+export const FACEBOOK: string = "";
 export const whatsapp = (text: string) => `https://wa.me/${PHONE.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
 export const COUNTRIES = [

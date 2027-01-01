@@ -1,13 +1,13 @@
-import { ArrowRight, AtSign, Calculator, Check, ChevronDown, GraduationCap, HeartPulse, Info, MessageCircle, MessagesSquare, PackageSearch, Pause, PenLine, Phone, Play, Store, Truck } from "lucide-react";
+import { ArrowRight, Calculator, Check, ChevronDown, GraduationCap, HeartPulse, Info, MessagesSquare, PackageSearch, Pause, PenLine, Phone, Play, Store, Truck } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useMobile } from "../device";
-import { COUNTRIES, FAQ, INSTAGRAM, JOBS, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
+import { COUNTRIES, FACEBOOK, FAQ, INSTAGRAM, JOBS, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
 import photo6 from "./photo-6.webp";
 import photo4 from "./photo-4.webp";
 import coffee from "./coffee.webp";
 import founder from "./founder.webp";
-import { LOGOS } from "./logos";
+import { LOGOS, SOCIAL_PATHS } from "./logos";
 import photo3 from "./photo-3.webp";
 import photo1 from "./photo-1.webp";
 import photo5 from "./photo-5.webp";
@@ -30,6 +30,15 @@ const PHOTOS: [string, number, number, string][] = [
 ];
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const tel = `tel:${PHONE.replace(/ /g, "")}`;
+const instagram = `https://www.instagram.com/${INSTAGRAM}/`;
+const WhatsApp = () => <svg className="pf-wa" viewBox="-.5 -.5 25 25" aria-hidden><path fill="#25d366" d={SOCIAL_PATHS.bubble} /><path fill="#fff" d={SOCIAL_PATHS.whatsapp} /></svg>;
+const Mark = ({ id }: { id: "facebook" | "instagram" | "whatsapp" | "call" }) => <i className={`pf-mark ${id}`} aria-hidden>{id === "call" ? <Phone /> : <svg viewBox="0 0 24 24"><path fill="currentColor" d={SOCIAL_PATHS[id]} /></svg>}</i>;
+/** Every way to reach us, as icons. */
+const Reach = () => <div className="pf-reach">
+  <a href={whatsapp(HELLO)} {...out}><Mark id="whatsapp" />WhatsApp</a>
+  <a href={tel}><Mark id="call" />Call</a>
+  <a href={instagram} {...out}><Mark id="instagram" />Instagram</a>
+  {FACEBOOK && <a href={FACEBOOK} {...out}><Mark id="facebook" />Facebook</a>}</div>;
 const money = (n: number, sign: string) => `${n < 0 ? "-" : ""}${sign}${Math.abs(n).toFixed(2)}`;
 const placesOf = (id: ServiceId) => COUNTRIES.filter((c) => (c.markets as readonly string[]).includes(id));
 const Tile = ({ id }: { id: ServiceId }) => <i className={`tile ${id}`} aria-hidden><svg viewBox={LOGOS[id].box}>{LOGOS[id].paths.map(([fill, d]) => <path key={fill} fill={fill} d={d} />)}</svg></i>;
@@ -60,7 +69,7 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
         <Title><span className="sr-only">We run your store on eBay, Amazon, TikTok Shop and Shopify</span>
           <span aria-hidden>We run your store on <span className="pf-word" key={id}><Tile id={id} /><b>{s.name}</b></span></span></Title>
         <p>We find the products, write the listings, follow the orders and answer the buyers. For stores in the USA, UK and Australia.</p>
-        <div className="pf-cta"><a className="btn" href={ask} {...out}><MessageCircle size={18} aria-hidden />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See what we do</button></div>
+        <div className="pf-cta"><a className="btn" href={ask} {...out}><WhatsApp />Talk on WhatsApp</a><button className="btn soft" onClick={() => to("services")}>See what we do</button></div>
         <button className="pf-where" onClick={() => to("countries")}><span className="sr-only">Where we work: </span>{COUNTRIES.map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</button>
       </div>
       <div className="pf-stage">
@@ -78,7 +87,7 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
 const Places = ({ of: id }: { of: ServiceId }) => <p className="pf-places">{placesOf(id).map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</p>;
 const Points = ({ of: s }: { of: (typeof SERVICES)[number] }) => <>
   <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
-  <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><MessageCircle size={18} aria-hidden />Ask about {s.name}</a></>;
+  <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><WhatsApp />Ask about {s.name}</a></>;
 
 /** Phones: one list, where each marketplace opens in its own row. The tapped row stays under the finger when another one closes. */
 function ServiceList({ id, pick }: { id: ServiceId | ""; pick(id: ServiceId | ""): void }) {
@@ -150,7 +159,7 @@ function Enquiry() {
       <div className="pf-two"><label>Marketplace<select value={f.market} onChange={on("market")}><option value="">Not sure</option>{SERVICES.map((s) => <option key={s.id}>{s.name}</option>)}<option>More than one</option></select></label>
         <label>Country<select value={f.country} onChange={on("country")}><option value="">Not sure</option>{COUNTRIES.map((c) => <option key={c.id}>{c.name}</option>)}<option>More than one</option></select></label></div>
       <label>Tell us a little more<textarea rows={3} placeholder="Your store, your sales now, or what is going wrong" value={f.note} onChange={on("note")} /></label>
-      <button className="btn"><MessageCircle size={18} aria-hidden />Send on WhatsApp</button>
+      <button className="btn"><WhatsApp />Send on WhatsApp</button>
       <p>This opens WhatsApp with your message ready. Nothing is saved on this website.</p>
     </form>
   );
@@ -162,9 +171,9 @@ function Ways({ to }: { to(id: string): void }) {
     <div className="pf-ways">
       <div className="pf-dark pf-manage"><div><h3>We manage your store</h3><p>You keep the store. We do the daily work that keeps it running.</p></div>
         <ul>{JOBS.map(([t, d], i) => { const Icon = JOB_ICONS[i]; return <li key={t}><i aria-hidden><Icon size={20} /></i><div><h4>{t}</h4><p>{d}</p></div></li>; })}</ul>
-        <a className="btn" href={whatsapp("Hi, I would like you to manage my store.")} {...out}><MessageCircle size={18} aria-hidden />Ask about management</a></div>
+        <a className="btn" href={whatsapp("Hi, I would like you to manage my store.")} {...out}><WhatsApp />Ask about management</a></div>
       <div className="card"><i className="pf-ico" aria-hidden><Store size={24} /></i><h3>We set it up</h3><p>A new account or store, opened step by step, with the first products chosen and listed.</p>
-        <a className="btn soft" href={whatsapp("Hi, I would like to set up a new store.")} {...out}>Start a new store<ArrowRight size={18} aria-hidden /></a></div>
+        <a className="btn soft" href={whatsapp("Hi, I would like to set up a new store.")} {...out}><WhatsApp />Start a new store</a></div>
       <div className="card"><i className="pf-ico" aria-hidden><GraduationCap size={24} /></i><h3>We teach you</h3><p>eBay training on screen, for people who want to run the store themselves.</p>
         <button className="btn soft" onClick={() => to("training")}>See the training<ArrowRight size={18} aria-hidden /></button></div>
     </div>
@@ -189,7 +198,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
     <div className={`pf ${inside ? "inside" : ""}`} ref={root}>
       {!inside && <header className="pf-nav"><Brand />
         <nav aria-label="Sections">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
-        <a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={17} aria-hidden />WhatsApp</a></header>}
+        <a className="btn" href={whatsapp(HELLO)} {...out}><WhatsApp />WhatsApp</a></header>}
 
       <Hero as={inside ? "h2" : "h1"} to={to} />
 
@@ -202,7 +211,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
       <section id="pf-about" className="pf-part">
         <Head title="Meet the founder">We manage eBay, Amazon, TikTok Shop and Shopify stores for people in the UK, USA and Australia. We also sell on eBay ourselves, so we do the same work every day: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</Head>
         <div className="pf-photos" tabIndex={mobile ? 0 : undefined} role="group" aria-label="Photos of the founder">{PHOTOS.map(([src, w, h, alt]) => <img key={src} src={src} width={w} height={h} loading="lazy" alt={alt} />)}</div>
-        <div className="pf-more"><p>See the daily work, and ask your questions there.</p><a className="btn soft" href={`https://www.instagram.com/${INSTAGRAM}/`} {...out}><AtSign size={18} aria-hidden />{INSTAGRAM} on Instagram</a></div>
+        <div className="pf-more"><p>See the daily work, and ask your questions there.</p><a className="btn soft" href={instagram} {...out}><Mark id="instagram" />{INSTAGRAM} on Instagram</a></div>
       </section>
 
       <section id="pf-profit" className="pf-part"><Head title="Know your profit before you list">Many sellers forget fees, tax and returns. Pick a country and move the sliders to see what is really left.</Head><ProfitCheck /></section>
@@ -213,7 +222,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <ol>{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><h4>{t}</h4><p>{d}</p></li>)}</ol></div>
         <div className="pf-full"><img src={coffee} width={1200} height={1440} loading="lazy" alt="The founder with a coffee, high above a city harbour" />
           <div className="card"><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p><Fold items={TOPICS} name="pf-topic" />
-            <a className="btn" href={whatsapp("Hi, I would like to join the eBay training.")} {...out}><MessageCircle size={18} aria-hidden />Ask about joining</a></div></div>
+            <a className="btn" href={whatsapp("Hi, I would like to join the eBay training.")} {...out}><WhatsApp />Ask about joining</a></div></div>
       </section>
 
       <section className="pf-part"><Head title="Common questions">Short answers to what people ask us first.</Head>
@@ -224,8 +233,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
         <div className="pf-contact pf-dark">
           <div><h3>How it starts</h3>
             <ol>{STEPS.map(([t, d], i) => <li key={t}><b aria-hidden>{i + 1}</b><div><h4>{t}</h4><p>{d}</p></div></li>)}</ol>
-            <div className="pf-talk"><p>Prefer to talk?</p><a className="pf-number" href={tel}>{PHONE}</a>
-              <div className="pf-cta"><a className="btn soft" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={tel}><Phone size={18} aria-hidden />Call</a></div></div></div>
+            <div className="pf-talk"><p>Prefer to talk?</p><Reach /></div></div>
           <Enquiry />
         </div>
       </section>
@@ -233,9 +241,9 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
       <footer className="pf-foot">
         <div><Brand />
           <nav aria-label="Footer">{NAV.map(([id, name]) => <button key={id} onClick={() => to(id)}>{name}</button>)}</nav>
-          <a href={tel}>{PHONE}</a></div>
+          <Reach /></div>
         <p>This is an independent business. eBay, Amazon, TikTok Shop and Shopify are trademarks of their owners, and none of them sponsors or endorses this page.</p></footer>
-      {!inside && <div className="pf-bar"><a className="btn" href={whatsapp(HELLO)} {...out}><MessageCircle size={18} aria-hidden />WhatsApp</a><a className="btn soft" href={tel}><Phone size={17} aria-hidden />Call</a></div>}
+      {!inside && <div className="pf-bar"><a className="btn" href={whatsapp(HELLO)} {...out}><WhatsApp />WhatsApp</a><a className="btn soft" href={tel}><Phone size={17} aria-hidden />Call</a></div>}
     </div>
   );
 }
