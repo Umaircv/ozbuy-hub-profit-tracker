@@ -40,11 +40,13 @@ const Flag = ({ id }: { id: Market }) => <svg className="pf-flag" viewBox="0 0 3
 const Brand = () => <span className="pf-brand"><img src="/store.svg" alt="" width={34} height={34} />Seller Services</span>;
 
 /** Arch colours behind the founder: light at the top, so dark hair stays clear. */
-const ARCH = { ebay: ["#6aa8ff", "#1b4fb4"], amazon: ["#ffbd5c", "#a85a08"], tiktok: ["#ff8fa9", "#a01c45"], shopify: ["#b4da7b", "#44721d"] } as const;
+const ARCH = { ebay: ["#9cc6ff", "#2f6fe4"], amazon: ["#ffd48a", "#e08a1e"], tiktok: ["#ffb3c4", "#dd3f6c"], shopify: ["#cdeb9c", "#6aa032"] } as const;
+
+const tint = (id: ServiceId) => ({ "--a1": ARCH[id][0], "--a2": ARCH[id][1] }) as CSSProperties;
 
 /** The opening screen. It shows one marketplace at a time; the bar in the chosen chip runs the timer, so a paused bar is a paused show. */
 function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
-  const [id, setId] = useState<ServiceId>("ebay"), [auto, setAuto] = useState(true);
+  const [[id, before], setPair] = useState<[ServiceId, ServiceId]>(["ebay", "ebay"]), setId = (to: ServiceId) => setPair(([now]) => (to === now ? [now, now] : [to, now])), [auto, setAuto] = useState(true);
   const s = SERVICES.find((x) => x.id === id)!, next = () => setId(SERVICES[(SERVICES.indexOf(s) + 1) % SERVICES.length].id);
   const ask = whatsapp(`Hi, I would like to talk about a store on ${s.name}.`);
   const lean = (e: PointerEvent<HTMLElement>) => {
@@ -53,7 +55,7 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
     e.currentTarget.style.setProperty("--x", ((e.clientX - b.left) / b.width - 0.5).toFixed(3)); e.currentTarget.style.setProperty("--y", ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
   };
   return (
-    <section className={`pf-hero pf-dark ${auto ? "" : "still"}`} style={{ "--a1": ARCH[id][0], "--a2": ARCH[id][1] } as CSSProperties} onPointerMove={lean}>
+    <section className={`pf-hero pf-dark ${auto ? "" : "still"}`} style={tint(id)} onPointerMove={lean}>
       <div className="pf-hero-text">
         <Title><span className="sr-only">We run your store on eBay, Amazon, TikTok Shop and Shopify</span>
           <span aria-hidden>We run your store on <span className="pf-word" key={id}><Tile id={id} /><b>{s.name}</b></span></span></Title>
@@ -62,8 +64,10 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
         <button className="pf-where" onClick={() => to("countries")}><span className="sr-only">Where we work: </span>{COUNTRIES.map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</button>
       </div>
       <div className="pf-stage">
-        <i className="pf-ring" aria-hidden /><i className="pf-ring two" aria-hidden /><i className="pf-arch" aria-hidden />
-        <img src={founder} width={688} height={1149} alt="The founder in a blue shirt and sunglasses" />
+        <i className="pf-ring" aria-hidden /><i className="pf-ring two" aria-hidden />{id !== before && <i className="pf-ring wave" key={`w-${id}`} aria-hidden />}
+        <i className="pf-arch" style={tint(before)} aria-hidden /><i className="pf-arch in" key={id} style={tint(id)} aria-hidden />
+        <i className="pf-rays" aria-hidden />
+        <img className="pf-man" src={founder} width={1376} height={2298} alt="The founder in a blue shirt and sunglasses" />
         <div className="pf-chips" role="group" aria-label="Choose a marketplace">{SERVICES.map((x) => (
           <button key={x.id} className={`pf-float ${x.id}`} aria-pressed={x.id === id} onClick={() => { setId(x.id); setAuto(false); }}><Tile id={x.id} />{x.name}{x.id === id && <i className="pf-time" onAnimationEnd={next} />}</button>))}</div>
         <button className="pf-play" aria-label={auto ? "Pause the marketplaces" : "Play the marketplaces"} onClick={() => setAuto(!auto)}>{auto ? <Pause size={16} /> : <Play size={16} />}</button>

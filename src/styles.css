@@ -401,3 +401,5 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .big-table small { font-size: 12px; }
 :root:has(.login) { scrollbar-gutter: auto; } :root:not([data-theme="dark"]) .l-card { background: rgb(255 255 255 / .93); }
 @media (max-width: 860px) { .l-scene { -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); } } @media (min-width: 600px) and (max-width: 860px) and (min-height: 900px) { .l-card { align-self: start; } }
+/* whatever scrolls past the top edge fades out instead of showing above the phone header */
+.m-bar::before { content: ""; position: absolute; z-index: -1; inset: calc(-8px - env(safe-area-inset-top)) -10px 50%; pointer-events: none; background: linear-gradient(var(--page) 30%, transparent); opacity: 0; } .app:has(.pf.inside) .m-bar::before { opacity: 1; } .app:has(.pf.inside) .m-bar { background: color-mix(in srgb, var(--raise) 82%, transparent); }
