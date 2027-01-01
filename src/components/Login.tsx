@@ -42,7 +42,8 @@ export function Login({ onDone }: { onDone(): void }) {
 
   return (
     <main className="login">
-      <LoginScene up={state === "done"} />
+      <div className="l-sky" aria-hidden><i /><i /></div>
+      <LoginScene up={state === "done"} dark={theme.dark} />
       <header className="l-brand"><img src="/icon.svg?v=2" alt="" width={44} height={44} /><span>{TITLE}</span></header>
       <h2 className="l-head" aria-label={HEADLINE}>{HEADLINE.split(" ").map((w, i) => <span key={i} aria-hidden><i style={{ animationDelay: `${0.15 + i * 0.07}s` }}>{w}</i></span>)}</h2>
       <div className={`l-card ${state}`}>
