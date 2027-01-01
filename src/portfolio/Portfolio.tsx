@@ -92,7 +92,7 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
 const Places = ({ of: id }: { of: ServiceId }) => <p className="pf-places">{placesOf(id).map((c) => <span key={c.id}><Flag id={c.id} />{c.name}</span>)}</p>;
 const Points = ({ of: s }: { of: (typeof SERVICES)[number] }) => <>
   <ol>{s.points.map((p, i) => <li key={p} style={{ "--i": i } as CSSProperties}><b aria-hidden>{i + 1}</b>{p}</li>)}</ol>
-  <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}><WhatsApp />Ask about {s.name}</a></>;
+  <a className="btn" href={whatsapp(`Hi, I would like to ask about ${s.name}.`)} {...out}>Ask about {s.name}</a></>;
 
 /** Phones: one list, where each marketplace opens in its own row. The tapped row stays under the finger when another one closes. */
 function ServiceList({ id, pick }: { id: ServiceId | ""; pick(id: ServiceId | ""): void }) {
@@ -176,9 +176,9 @@ function Ways({ to }: { to(id: string): void }) {
     <div className="pf-ways">
       <div className="pf-dark pf-manage"><div><h3>We manage your store</h3><p>You keep the store. We do the daily work that keeps it running.</p></div>
         <ul>{JOBS.map(([t, d], i) => { const Icon = JOB_ICONS[i]; return <li key={t}><i aria-hidden><Icon size={20} /></i><div><h4>{t}</h4><p>{d}</p></div></li>; })}</ul>
-        <a className="btn" href={whatsapp("Hi, I would like you to manage my store.")} {...out}><WhatsApp />Ask about management</a></div>
+        <a className="btn" href={whatsapp("Hi, I would like you to manage my store.")} {...out}>Ask about management</a></div>
       <div className="card"><i className="pf-ico" aria-hidden><Store size={24} /></i><h3>We set it up</h3><p>A new account or store, opened step by step, with the first products chosen and listed.</p>
-        <a className="btn soft" href={whatsapp("Hi, I would like to set up a new store.")} {...out}><WhatsApp />Start a new store</a></div>
+        <a className="btn soft" href={whatsapp("Hi, I would like to set up a new store.")} {...out}>Start a new store<ArrowRight size={18} aria-hidden /></a></div>
       <div className="card"><i className="pf-ico" aria-hidden><GraduationCap size={24} /></i><h3>We teach you</h3><p>eBay training on screen, for people who want to run the store themselves.</p>
         <button className="btn soft" onClick={() => to("training")}>See the training<ArrowRight size={18} aria-hidden /></button></div>
     </div>
@@ -227,7 +227,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
           <ol>{WEEKS.map(([t, d], i) => <li key={t}><b>Week {i + 1}</b><h4>{t}</h4><p>{d}</p></li>)}</ol></div>
         <div className="pf-full"><img src={coffee} width={1200} height={1440} loading="lazy" alt="The founder with a coffee, high above a city harbour" />
           <div className="card"><h3>Complete seller training</h3><p>Beginner to advanced, in ten topics.</p><Fold items={TOPICS} name="pf-topic" />
-            <a className="btn" href={whatsapp("Hi, I would like to join the eBay training.")} {...out}><WhatsApp />Ask about joining</a></div></div>
+            <a className="btn" href={whatsapp("Hi, I would like to join the eBay training.")} {...out}>Ask about joining</a></div></div>
       </section>
 
       <section className="pf-part"><Head title="Common questions">Short answers to what people ask us first.</Head>
