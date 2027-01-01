@@ -2,7 +2,7 @@ import { ArrowRight, Calculator, Check, ChevronDown, GraduationCap, HeartPulse, 
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useMobile } from "../device";
-import { COUNTRIES, FACEBOOK, FAQ, INSTAGRAM, JOBS, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
+import { COUNTRIES, FACEBOOK, FAQ, HANDLE, JOBS, PHONE, SERVICES, STEPS, TOPICS, WEEKS, whatsapp } from "./content";
 import photo6 from "./photo-6.webp";
 import photo4 from "./photo-4.webp";
 import coffee from "./coffee.webp";
@@ -30,14 +30,16 @@ const PHOTOS: [string, number, number, string][] = [
 ];
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const tel = `tel:${PHONE.replace(/ /g, "")}`;
-const instagram = `https://www.instagram.com/${INSTAGRAM}/`;
+const instagram = `https://www.instagram.com/${HANDLE}/`;
+const tiktok = `https://www.tiktok.com/@${HANDLE}`;
 const WhatsApp = () => <svg className="pf-wa" viewBox="-.5 -.5 25 25" aria-hidden><path fill="#25d366" d={SOCIAL_PATHS.bubble} /><path fill="#fff" d={SOCIAL_PATHS.whatsapp} /></svg>;
-const Mark = ({ id }: { id: "facebook" | "instagram" | "whatsapp" | "call" }) => <i className={`pf-mark ${id}`} aria-hidden>{id === "call" ? <Phone /> : <svg viewBox="0 0 24 24"><path fill="currentColor" d={SOCIAL_PATHS[id]} /></svg>}</i>;
+const Mark = ({ id }: { id: "facebook" | "instagram" | "whatsapp" | "call" | "tiktok" }) => <i className={`pf-mark ${id}`} aria-hidden>{id === "call" ? <Phone /> : id === "tiktok" ? <svg viewBox={LOGOS.tiktok.box}>{LOGOS.tiktok.paths.map(([fill, d], i) => <path key={i} fill={fill === "#000" ? "#fff" : fill} d={d} />)}</svg> : <svg viewBox="0 0 24 24"><path fill="currentColor" d={SOCIAL_PATHS[id]} /></svg>}</i>;
 /** Every way to reach us, as icons. */
 const Reach = () => <div className="pf-reach">
   <a href={whatsapp(HELLO)} {...out}><Mark id="whatsapp" />WhatsApp</a>
   <a href={tel}><Mark id="call" />Call</a>
   <a href={instagram} {...out}><Mark id="instagram" />Instagram</a>
+  <a href={tiktok} {...out}><Mark id="tiktok" />TikTok</a>
   {FACEBOOK && <a href={FACEBOOK} {...out}><Mark id="facebook" />Facebook</a>}</div>;
 const money = (n: number, sign: string) => `${n < 0 ? "-" : ""}${sign}${Math.abs(n).toFixed(2)}`;
 const placesOf = (id: ServiceId) => COUNTRIES.filter((c) => (c.markets as readonly string[]).includes(id));
@@ -211,7 +213,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
       <section id="pf-about" className="pf-part">
         <Head title="Meet the founder">We manage eBay, Amazon, TikTok Shop and Shopify stores for people in the UK, USA and Australia. We also sell on eBay ourselves, so we do the same work every day: finding products, dealing with suppliers, answering buyers and checking the profit on every order.</Head>
         <div className="pf-photos" tabIndex={mobile ? 0 : undefined} role="group" aria-label="Photos of the founder">{PHOTOS.map(([src, w, h, alt]) => <img key={src} src={src} width={w} height={h} loading="lazy" alt={alt} />)}</div>
-        <div className="pf-more"><p>See the daily work, and ask your questions there.</p><a className="btn soft" href={instagram} {...out}><Mark id="instagram" />{INSTAGRAM} on Instagram</a></div>
+        <div className="pf-more"><p>See the daily work, and ask your questions there.</p><div className="pf-cta"><a className="btn soft" href={instagram} {...out}><Mark id="instagram" />Instagram</a><a className="btn soft" href={tiktok} {...out}><Mark id="tiktok" />TikTok</a></div></div>
       </section>
 
       <section id="pf-profit" className="pf-part"><Head title="Know your profit before you list">Many sellers forget fees, tax and returns. Pick a country and move the sliders to see what is really left.</Head><ProfitCheck /></section>

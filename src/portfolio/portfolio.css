@@ -94,4 +94,6 @@
 .pf-reach { display: flex; gap: 10px; } .pf-reach a { text-decoration: none; color: var(--ink); } .pf-talk .pf-reach { margin-top: 14px; } .pf-talk .pf-reach a { flex: 1; display: grid; justify-items: center; gap: 10px; padding: 18px 6px 14px; border-radius: 22px; font-weight: 600; background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background .2s, transform .2s; } .pf-talk .pf-reach a:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); transform: translateY(-3px); }
 .pf-foot .pf-reach a { font-size: 0; } .pf-foot .pf-mark { width: 44px; height: 44px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .pf-talk .pf-reach a { transition: none; } .pf-talk .pf-reach a:hover { transform: none; } }
-@media (max-width: 360px) { .pf-talk .pf-reach { gap: 7px; } .pf-talk .pf-reach a { flex: 1 1 0; min-width: 0; padding: 14px 2px 12px; font-size: 13px; } .pf-talk .pf-mark { width: 48px; height: 48px; } }
+.pf-mark.tiktok { background: #0b0b0c; }
+/* narrow column: WhatsApp and Call on the first row, the accounts to follow on the second */
+@container (max-width: 960px) { .pf-talk .pf-reach { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .pf-talk .pf-reach a { grid-column: span 3; } .pf-talk .pf-reach a:nth-child(3):nth-last-child(3), .pf-talk .pf-reach a:nth-child(3):nth-last-child(3) ~ a { grid-column: span 2; } }
