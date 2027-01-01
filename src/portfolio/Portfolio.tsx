@@ -66,7 +66,6 @@ function Hero({ as: Title, to }: { as: "h1" | "h2"; to(id: string): void }) {
       <div className="pf-stage">
         <i className="pf-ring" aria-hidden /><i className="pf-ring two" aria-hidden />{id !== before && <i className="pf-ring wave" key={`w-${id}`} aria-hidden />}
         <i className="pf-arch" style={tint(before)} aria-hidden /><i className="pf-arch in" key={id} style={tint(id)} aria-hidden />
-        <i className="pf-rays" aria-hidden />
         <img className="pf-man" src={founder} width={1376} height={2298} alt="The founder in a blue shirt and sunglasses" />
         <div className="pf-chips" role="group" aria-label="Choose a marketplace">{SERVICES.map((x) => (
           <button key={x.id} className={`pf-float ${x.id}`} aria-pressed={x.id === id} onClick={() => { setId(x.id); setAuto(false); }}><Tile id={x.id} />{x.name}{x.id === id && <i className="pf-time" onAnimationEnd={next} />}</button>))}</div>
