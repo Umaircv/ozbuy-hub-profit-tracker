@@ -237,8 +237,7 @@ export default function Portfolio({ inside }: { inside?: boolean }) {
         <Head title="Tell us about your store">Send the form, or talk to us directly on WhatsApp or by phone.</Head>
         <div className="pf-contact pf-dark">
           <div><h3>How it starts</h3>
-            <ol>{STEPS.map(([t, d], i) => <li key={t}><b aria-hidden>{i + 1}</b><div><h4>{t}</h4><p>{d}</p></div></li>)}</ol>
-            <div className="pf-talk"><p>Prefer to talk?</p><Reach /></div></div>
+            <ol>{STEPS.map(([t, d], i) => <li key={t}><b aria-hidden>{i + 1}</b><div><h4>{t}</h4><p>{d}</p></div></li>)}</ol></div>
           <Enquiry />
         </div>
       </section>
